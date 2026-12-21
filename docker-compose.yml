@@ -1,0 +1,63 @@
+# npm run dev = docker compose up
+# Code được bind mount vào container: sửa file là API tự khởi động lại, web tự cập nhật.
+#   Web:   http://localhost:5173
+#   API:   http://localhost:8080/api/health
+x-node: &node
+  image: node:22-bookworm-slim
+  volumes:
+    - .:/app
+    # node_modules riêng cho Linux, không dùng chung với Windows (bcrypt, Prisma khác bản)
+    - nm_root:/app/node_modules
+    - nm_server:/app/server/node_modules
+    - nm_client:/app/client/node_modules
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: glowlab
+      MYSQL_DATABASE: glowlab
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports: ["3307:3306"]   # 3307 vì máy có thể đã cài MySQL riêng ở 3306
+    volumes: [mysqldata:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pglowlab"]
+      interval: 5s
+      retries: 20
+
+  api:
+    <<: *node
+    working_dir: /app
+    environment:
+      DATABASE_URL: mysql://root:glowlab@mysql:3306/glowlab
+    # Prisma cần openssl; image slim không có sẵn
+    command: >
+      sh -c "(command -v openssl >/dev/null || (apt-get update -qq && apt-get install -y -qq openssl >/dev/null)) &&
+             npm install --no-audit --no-fund &&
+             cd server && npx prisma generate && npx prisma migrate deploy &&
+             npx nodemon --legacy-watch --watch src --exec 'node --env-file=../.env src/index.js'"
+    ports: ["8080:8080"]
+    depends_on:
+      mysql: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 60
+      start_period: 30s
+
+  web:
+    <<: *node
+    working_dir: /app/client
+    environment:
+      API_PROXY: http://api:8080
+      VITE_POLL: "1"   # Windows: bind mount không báo sự kiện sửa file, phải quét định kỳ
+    command: npx vite --host 0.0.0.0
+    ports: ["5173:5173"]
+    depends_on:
+      api: { condition: service_healthy }   # đợi api cài xong node_modules
+
+volumes:
+  mysqldata:
+  nm_root:
+  nm_server:
+  nm_client:

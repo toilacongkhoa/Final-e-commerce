@@ -1,0 +1,428 @@
+// Schema CSDL GlowLab. Chủ sở hữu: SV1 (SV3 duyệt vì dùng cho seed + analytics).
+// Đổi schema: sửa file này rồi chạy `npm run db:migrate` ở thư mục gốc.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum SkinType {
+  DRY
+  OILY
+  COMBINATION
+  SENSITIVE
+  NORMAL
+}
+
+enum ProductStatus {
+  ACTIVE
+  HIDDEN
+}
+
+enum CartStatus {
+  ACTIVE
+  CONVERTED
+  ABANDONED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  VNPAY
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum VoucherType {
+  PERCENT
+  FIXED
+}
+
+// ---------- Người dùng ----------
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  fullName     String    @map("full_name")
+  phone        String?
+  role         Role      @default(CUSTOMER)
+  skinType     SkinType? @map("skin_type")
+  totpSecret   String?   @map("totp_secret")
+  lockedUntil  DateTime? @map("locked_until")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  addresses     Address[]
+  orders        Order[]
+  quizResults   QuizResult[]
+  reviews       Review[]
+  points        PointLedger[]
+  carts         Cart[]
+  events        Event[]
+  auditLogs     AuditLog[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model Address {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @map("user_id")
+  province  String
+  district  String
+  ward      String
+  line      String
+  isDefault Boolean @default(false) @map("is_default")
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("addresses")
+}
+
+// ---------- Danh mục sản phẩm ----------
+
+model Brand {
+  id       Int       @id @default(autoincrement())
+  name     String
+  slug     String    @unique
+  origin   String?
+  products Product[]
+
+  @@map("brands")
+}
+
+model Category {
+  id       Int        @id @default(autoincrement())
+  name     String
+  slug     String     @unique
+  parentId Int?       @map("parent_id")
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          Int           @id @default(autoincrement())
+  sku         String        @unique
+  barcode     String        @unique // EAN-13
+  name        String
+  slug        String        @unique
+  brandId     Int           @map("brand_id")
+  categoryId  Int           @map("category_id")
+  description String        @db.Text
+  price       Int // VND
+  salePrice   Int?          @map("sale_price")
+  costPrice   Int           @map("cost_price")
+  stock       Int           @default(0)
+  usageDays   Int           @default(60) @map("usage_days") // chu kỳ dùng hết, cho email nhắc mua lại (chưa triển khai)
+  skinTypes   Json          @map("skin_types") // mảng SkinType, ví dụ ["OILY","COMBINATION"]
+  concerns    Json // mảng: acne, dark_spot, aging, pores, dullness, dehydration
+  ratingAvg   Float         @default(0) @map("rating_avg")
+  ratingCount Int           @default(0) @map("rating_count")
+  status      ProductStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  brand       Brand               @relation(fields: [brandId], references: [id])
+  category    Category            @relation(fields: [categoryId], references: [id])
+  images      ProductImage[]
+  ingredients ProductIngredient[]
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+  reviews     Review[]
+  events      Event[]
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@map("products")
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int     @map("product_id")
+  url       String  @db.VarChar(500)
+  alt       String
+  sortOrder Int     @default(0) @map("sort_order")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+model Ingredient {
+  id          Int                 @id @default(autoincrement())
+  name        String
+  slug        String              @unique
+  function    String // vai trò: dưỡng ẩm, trị mụn, chống oxy hóa...
+  description String              @db.Text
+  irritant    Boolean             @default(false) // tránh cho da nhạy cảm
+  products    ProductIngredient[]
+
+  @@map("ingredients")
+}
+
+model ProductIngredient {
+  productId    Int        @map("product_id")
+  ingredientId Int        @map("ingredient_id")
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@id([productId, ingredientId])
+  @@map("product_ingredients")
+}
+
+// ---------- Skin Quiz ----------
+
+model QuizResult {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  sessionId String   @map("session_id")
+  answers   Json
+  skinType  SkinType @map("skin_type")
+  concerns  Json // mảng concern
+  routine   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@map("quiz_results")
+}
+
+// ---------- Giỏ hàng & đơn hàng ----------
+
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int?       @map("user_id")
+  sessionId String?    @map("session_id")
+  status    CartStatus @default(ACTIVE)
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+  user      User?      @relation(fields: [userId], references: [id])
+  items     CartItem[]
+
+  @@index([status, updatedAt])
+  @@map("carts")
+}
+
+model CartItem {
+  cartId    Int     @map("cart_id")
+  productId Int     @map("product_id")
+  qty       Int
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@id([cartId, productId])
+  @@map("cart_items")
+}
+
+model Order {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique
+  userId        Int           @map("user_id")
+  status        OrderStatus   @default(PENDING)
+  subtotal      Int
+  discount      Int           @default(0)
+  shippingFee   Int           @default(0) @map("shipping_fee")
+  total         Int
+  voucherId     Int?          @map("voucher_id")
+  paymentMethod PaymentMethod @map("payment_method")
+  receiverName  String        @map("receiver_name")
+  phone         String
+  province      String
+  addressLine   String        @map("address_line")
+  utmSource     String?       @map("utm_source")
+  utmMedium     String?       @map("utm_medium")
+  utmCampaign   String?       @map("utm_campaign")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  paidAt        DateTime?     @map("paid_at")
+  completedAt   DateTime?     @map("completed_at")
+  cancelledAt   DateTime?     @map("cancelled_at")
+
+  user     User        @relation(fields: [userId], references: [id])
+  voucher  Voucher?    @relation(fields: [voucherId], references: [id])
+  items    OrderItem[]
+  payments Payment[]
+  points   PointLedger[]
+
+  @@index([createdAt])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  orderId   Int     @map("order_id")
+  productId Int     @map("product_id")
+  qty       Int
+  unitPrice Int     @map("unit_price")
+  unitCost  Int     @map("unit_cost")
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@id([orderId, productId])
+  @@map("order_items")
+}
+
+model Payment {
+  id             Int           @id @default(autoincrement())
+  orderId        Int           @map("order_id")
+  provider       PaymentMethod
+  txnRef         String        @unique @map("txn_ref")
+  amount         Int
+  bankCode       String?       @map("bank_code")
+  responseCode   String?       @map("response_code")
+  status         PaymentStatus @default(PENDING)
+  signatureValid Boolean?      @map("signature_valid")
+  raw            Json?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  order          Order         @relation(fields: [orderId], references: [id])
+
+  @@index([createdAt])
+  @@map("payments")
+}
+
+// ---------- Tiếp thị: KOL, voucher, điểm, đánh giá ----------
+
+model Kol {
+  id             Int       @id @default(autoincrement())
+  code           String    @unique // dùng làm utm_campaign
+  name           String
+  platform       String // tiktok, instagram, youtube, facebook
+  followers      Int
+  campaignCost   Int       @map("campaign_cost")
+  commissionRate Float     @map("commission_rate") // 0.1 = 10%
+  vouchers       Voucher[]
+
+  @@map("kols")
+}
+
+model Voucher {
+  id        Int         @id @default(autoincrement())
+  code      String      @unique
+  type      VoucherType
+  value     Int // % nếu PERCENT, VND nếu FIXED
+  maxDiscount Int?      @map("max_discount")
+  minOrder  Int         @default(0) @map("min_order")
+  maxUses   Int?        @map("max_uses")
+  usedCount Int         @default(0) @map("used_count")
+  startsAt  DateTime    @map("starts_at")
+  endsAt    DateTime    @map("ends_at")
+  kolId     Int?        @map("kol_id")
+  kol       Kol?        @relation(fields: [kolId], references: [id])
+  orders    Order[]
+
+  @@map("vouchers")
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  productId Int      @map("product_id")
+  userId    Int      @map("user_id")
+  rating    Int
+  content   String   @db.Text // đã sanitize trước khi lưu
+  createdAt DateTime @default(now()) @map("created_at")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([productId, userId])
+  @@map("reviews")
+}
+
+model PointLedger {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  delta     Int
+  reason    String
+  orderId   Int?     @map("order_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+  order     Order?   @relation(fields: [orderId], references: [id])
+
+  @@map("point_ledger")
+}
+
+// ---------- Tracking, nhật ký bảo mật ----------
+
+model Event {
+  id          BigInt   @id @default(autoincrement())
+  sessionId   String   @map("session_id")
+  userId      Int?     @map("user_id")
+  eventName   String   @map("event_name")
+  productId   Int?     @map("product_id")
+  pagePath    String?  @map("page_path") @db.VarChar(300)
+  referrer    String?  @db.VarChar(300)
+  utmSource   String?  @map("utm_source")
+  utmMedium   String?  @map("utm_medium")
+  utmCampaign String?  @map("utm_campaign")
+  deviceType  String?  @map("device_type") // mobile, tablet, desktop
+  ipHash      String?  @map("ip_hash")
+  props       Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  user        User?    @relation(fields: [userId], references: [id])
+  product     Product? @relation(fields: [productId], references: [id])
+
+  @@index([eventName, createdAt])
+  @@index([sessionId])
+  @@map("events")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  ip        String?
+  userAgent String?  @map("user_agent") @db.VarChar(300)
+  meta      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model LoginAttempt {
+  id        Int      @id @default(autoincrement())
+  email     String
+  ip        String
+  success   Boolean
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([email, createdAt])
+  @@map("login_attempts")
+}

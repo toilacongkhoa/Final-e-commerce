@@ -1,0 +1,13 @@
+/.claude-lessons.md
+
+node_modules/
+dist/
+.env
+*.log
+coverage/
+server/uploads/
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+docs/lecture
+home-work
