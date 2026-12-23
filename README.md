@@ -2,6 +2,8 @@
 
 Website TMĐT Mỹ phẩm & Chăm sóc da tích hợp Skin Quiz. Thiết kế, công nghệ và phân công: [docs/final/THIET_KE_HE_THONG.md](docs/final/THIET_KE_HE_THONG.md).
 
+[Quy ước tạo nhánh, commit và mở PR](CONTRIBUTING.md)
+
 ## Yêu cầu
 
 * Node.js 22 trở lên, npm 11
