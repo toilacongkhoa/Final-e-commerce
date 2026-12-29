@@ -8,9 +8,8 @@
     "client"
   ],
   "scripts": {
-    "dev": "docker compose up",
-    "db:migrate": "npm run migrate -w server",
-    "db:seed": "npm run seed -w server",
+    "dev": "docker compose up -d",
+    "db:setup": "npm run migrate -w server -- --skip-seed && npm run seed -w server",
     "db:reset": "npm run reset -w server",
     "test": "npm test -w server"
   },
