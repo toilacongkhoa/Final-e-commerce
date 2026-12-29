@@ -1,6 +1,4 @@
-// Seed nền: danh mục, sản phẩm mẫu, tài khoản thử, 1 KOL + voucher.
-// SV3: viết thêm generate.js để sinh 80 sản phẩm, 400 khách, ~800 đơn, ~60.000 events trong 6 tháng
-// (docs/THIET_KE_HE_THONG.md mục 9), gọi từ cuối file này.
+// Dữ liệu mô phỏng GlowLab trong sáu tháng.
 //
 // Tài khoản thử (chỉ dùng trên máy local):
 //   admin@glowlab.local    / Admin@123456   (ADMIN)
@@ -10,6 +8,9 @@ import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
 import { BRANDS, CATEGORIES, INGREDIENTS, PRODUCTS } from './catalog.js';
 import { ean13 } from './ean13.js';
+import { seedCustomers } from './generate.js';
+import { seedActivity } from './activity.js';
+import { seedMarketing } from './simulation.js';
 
 const prisma = new PrismaClient();
 
@@ -46,6 +47,7 @@ async function main() {
       data: {
         sku: `GL-${String(i).padStart(4, '0')}`,
         barcode: ean13(i),
+        createdAt: new Date('2026-06-01T00:00:00+07:00'),
         name, slug, description, price,
         salePrice: i % 3 === 0 ? Math.round((price * 0.85) / 1000) * 1000 : null,
         costPrice: Math.round(price * 0.55),
@@ -62,21 +64,19 @@ async function main() {
   const users = [
     ['admin@glowlab.local', 'Admin@123456', 'Quản trị viên', 'ADMIN'],
     ['staff@glowlab.local', 'Staff@123456', 'Nhân viên kho', 'STAFF'],
-    ['khach@glowlab.local', 'Khach@123456', 'Nguyễn Thị Khách', 'CUSTOMER'],
   ];
   for (const [email, pw, fullName, role] of users) {
     await prisma.user.create({ data: { email, fullName, role, passwordHash: await bcrypt.hash(pw, 12) } });
   }
 
-  const kol = await prisma.kol.create({
-    data: { code: 'linh_beauty', name: 'Linh Beauty', platform: 'tiktok', followers: 350000, campaignCost: 15000000, commissionRate: 0.08 },
-  });
-  await prisma.voucher.create({
-    data: { code: 'LINH10', type: 'PERCENT', value: 10, maxDiscount: 100000, minOrder: 300000, maxUses: 500,
-      startsAt: new Date('2026-06-01'), endsAt: new Date('2027-03-31'), kolId: kol.id },
-  });
+  const customerCount = await seedCustomers(prisma);
 
-  console.log(`Seed xong: ${brands.length} thương hiệu, ${CATEGORIES.length} danh mục, ${PRODUCTS.length} sản phẩm, ${users.length} tài khoản.`);
+  const vouchers = await seedMarketing(prisma);
+  const { orderCount, eventCount } = await seedActivity(prisma, vouchers);
+  console.log('KOL, voucher, thanh toán, quiz, đăng nhập:', await Promise.all(
+    [prisma.kol, prisma.voucher, prisma.payment, prisma.quizResult, prisma.loginAttempt].map((model) => model.count())
+  ));
+  console.log(`Seed xong: ${brands.length} thương hiệu, ${CATEGORIES.length} danh mục, ${PRODUCTS.length} sản phẩm, ${customerCount} khách hàng, ${users.length} tài khoản nội bộ, ${orderCount} đơn hàng, ${eventCount} sự kiện.`);
 }
 
 main()
