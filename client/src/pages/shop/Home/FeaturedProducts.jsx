@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useProducts } from '../../../hooks/useProducts';
+import { SHOP_GROUPS } from '../../../lib/catalog';
+import Carousel from '../../../components/ui/Carousel';
+import ProductCard from '../../../components/product/ProductCard';
+
+const collections = [
+  { slug: '', name: 'Nổi bật' },
+  ...SHOP_GROUPS,
+  { slug: 'son-moi', name: 'Son môi' },
+];
+
+export default function FeaturedProducts() {
+  const [category, setCategory] = useState('');
+  const products = useProducts({ category: category || undefined, sort: 'rating', limit: 8 });
+
+  const tabs = (
+    <div className="store-filter-tabs flex items-center" role="group" aria-label="Chọn bộ sưu tập">
+      {collections.map(({ slug, name }) => (
+        <button key={slug} type="button" aria-pressed={category === slug} onClick={() => setCategory(slug)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <section className="store-wrap store-section store-featured" aria-label="Bộ sưu tập sản phẩm">
+      <Carousel key={category} className="store-product-rail" items={products.data?.items ?? []}
+        label="Sản phẩm" heading={tabs} renderItem={(product) => <ProductCard product={product} />}
+        link={<Link className="store-text-link" to={category ? `/danh-muc/${category}` : '/san-pham'}>Xem tất cả</Link>}
+      />
+      {products.isPending && <p className="store-status" role="status">Đang tải sản phẩm…</p>}
+      {products.isError && <p className="store-status" role="status">Chưa tải được sản phẩm. <button className="store-text-link" type="button" onClick={() => products.refetch()}>Thử lại</button></p>}
+      {products.data?.items.length === 0 && <p className="store-status">Chưa có sản phẩm trong danh mục này.</p>}
+    </section>
+  );
+}

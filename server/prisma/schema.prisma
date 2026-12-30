@@ -1,5 +1,5 @@
 // Schema CSDL GlowLab. Chủ sở hữu: SV1 (SV3 duyệt vì dùng cho seed + analytics).
-// Đổi schema: sửa file này rồi chạy `npm run db:migrate` ở thư mục gốc.
+// Khi chỉ cần cập nhật schema, chạy `npm run migrate -w server -- --skip-seed` ở thư mục gốc.
 
 generator client {
   provider = "prisma-client-js"

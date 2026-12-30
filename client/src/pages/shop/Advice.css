@@ -1,0 +1,11 @@
+.gl-chat { display: flex; flex-direction: column; gap: 12px; min-height: 24vh; max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.gl-chat > * { padding: 14px 18px; background: white; border-radius: 16px 16px 16px 3px; max-width: 95%; align-self: flex-start; overflow-wrap: anywhere; animation: gl-enter .3s; }
+.gl-chat > [data-customer=true] { background: var(--color-brand-700); color: white; align-self: flex-end; border-radius: 16px 16px 3px; }
+.gl-chat .gl-line { font-size: 14px; grid-template-columns: 42px minmax(0,1fr) auto; padding-block: 8px; }
+.gl-prompts { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-prompts .store-button { padding: 7px 12px; font-size: 13px; min-height: 34px; }
+@media (max-width: 860px) {
+  .gl-advice .gl-visual { height: 16svh; }
+  .gl-chat { max-height: 36dvh; }
+  .gl-prompts .store-button { padding: 6px 10px; font-size: 12px; }
+}
