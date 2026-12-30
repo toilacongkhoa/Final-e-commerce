@@ -1,14 +1,18 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import ShopLayout from './components/ShopLayout';
-import Home from './pages/shop/Home';
-import ProductList from './pages/shop/ProductList';
-import ProductDetail from './pages/shop/ProductDetail';
+import ShopLayout from './components/layout/ShopLayout';
+import Home from './pages/shop/Home/Home';
+import Collection from './pages/shop/Collection/Collection';
+import ProductDetail from './pages/shop/ProductDetail/ProductDetail';
 import SkinQuiz from './pages/shop/SkinQuiz';
 import Cart from './pages/shop/Cart';
 import Checkout from './pages/shop/Checkout';
-import Login from './pages/shop/Login';
-import Register from './pages/shop/Register';
+import Barcode from './pages/shop/Barcode';
+import Ingredient from './pages/shop/Ingredient';
+import Advice from './pages/shop/Advice';
+import Auth from './pages/shop/Auth';
+import OrderDetail from './pages/shop/OrderDetail';
+import './styles/shopFlows.css';
 import Account from './pages/shop/Account';
 import NotFound from './pages/shop/NotFound';
 import { useAuth } from './store/auth';
@@ -17,7 +21,7 @@ import { track } from './lib/tracker';
 // Admin tách chunk riêng (kèm ECharts) để không làm chậm trang shop
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const Dashboard = lazy(() => import('./pages/admin/dashboard/Dashboard'));
-const AdminPlaceholder = lazy(() => import('./pages/admin/AdminPlaceholder'));
+const Management = lazy(() => import('./pages/admin/Management'));
 
 function RequireRole({ roles, children }) {
   const { user, ready } = useAuth();
@@ -41,20 +45,26 @@ export default function App() {
       <Routes>
         <Route element={<ShopLayout />}>
           <Route index element={<Home />} />
-          <Route path="san-pham" element={<ProductList />} />
-          <Route path="danh-muc/:category" element={<ProductList />} />
+          <Route path="san-pham" element={<Collection />} />
+          <Route path="danh-muc/:category" element={<Collection />} />
           <Route path="san-pham/:slug" element={<ProductDetail />} />
           <Route path="skin-quiz" element={<SkinQuiz />} />
+          <Route path="tra-cuu" element={<Barcode />} />
+          <Route path="tu-van" element={<Advice />} />
+          <Route path="thanh-phan/:slug?" element={<Ingredient />} />
           <Route path="gio-hang" element={<Cart />} />
           <Route path="thanh-toan" element={<Checkout />} />
-          <Route path="dang-nhap" element={<Login />} />
-          <Route path="dang-ky" element={<Register />} />
+          <Route path="thanh-toan/ket-qua" element={<OrderDetail result />} />
+          <Route path="don-hang" element={<Account historyOnly />} />
+          <Route path="don-hang/:code" element={<OrderDetail />} />
+          <Route path="dang-nhap" element={<Auth key="login" />} />
+          <Route path="dang-ky" element={<Auth key="register" signup />} />
           <Route path="tai-khoan" element={<Account />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="admin" element={<RequireRole roles={['ADMIN', 'STAFF']}><AdminLayout /></RequireRole>}>
           <Route index element={<Dashboard />} />
-          <Route path=":section" element={<AdminPlaceholder />} />
+          <Route path=":section" element={<Management />} />
         </Route>
       </Routes>
     </Suspense>

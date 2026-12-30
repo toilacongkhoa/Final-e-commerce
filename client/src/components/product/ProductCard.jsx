@@ -1,0 +1,58 @@
+import { useCallback, useRef, useState } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
+import { editorialImage, productImage, shadeGroupFor } from '../../lib/catalog';
+import { SKIN_LABEL, vnd } from '../../lib/format';
+import Button from '../ui/Button';
+import QuickBuy from './QuickBuy';
+import './ProductCard.css';
+
+export default function ProductCard({ product, collection = false }) {
+  const image = productImage(product);
+  const { addToCart } = useOutletContext();
+  const [open, setOpen] = useState(false);
+  const [visited, setVisited] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const trigger = useRef(null);
+  function showOptions(event) {
+    trigger.current = event.currentTarget;
+    setVisited(true);
+    setOpen(true);
+  }
+  const price = vnd(product.salePrice ?? product.price);
+  const available = product.stock >= 1;
+  const shades = shadeGroupFor(product.slug);
+
+  return (
+    <article className={collection ? 'store-product-card collection-card' : 'store-product-card'}
+      data-open={open}>
+      <Link to={`/san-pham/${product.slug}`} tabIndex={open ? -1 : 0}>
+        <p className="collection-brand">{product.brand?.name}</p>
+        <div className="store-product-media">
+          <img src={image.url} alt={image.illustration ? '' : image.alt ?? ''} loading="lazy" width="400" height="400" />
+        </div>
+        <div className="store-product-info">
+          {product.ratingCount > 0 && (
+            <span className="collection-rating">★ {Number(product.ratingAvg).toFixed(1)} ({product.ratingCount})</span>
+          )}
+          <h3>{product.name}</h3>
+          <span className="collection-price">
+            {product.salePrice != null && <del>{vnd(product.price)}</del>}
+            {price}
+          </span>
+          <span className="collection-skin">{product.skinTypes.map((type) => SKIN_LABEL[type]).join(' · ')}</span>
+        </div>
+        <div className="store-product-alt"><img src={editorialImage(product)} alt="" loading="lazy" /></div>
+      </Link>
+      {collection && (
+        <button type="button" className="collection-add" disabled={!available} tabIndex={open ? -1 : 0}
+          aria-label={shades ? `Chọn màu ${product.name}` : `Thêm ${product.name} vào giỏ, ${price}`}
+          onClick={shades ? showOptions : () => addToCart(product)}>{available ? '+' : 'Hết hàng'}</button>
+      )}
+      <Button className="store-buy" disabled={!available} aria-expanded={open} tabIndex={open ? -1 : 0}
+        aria-label={available ? `Mua nhanh ${product.name}, ${price}` : 'Hết hàng'} onClick={showOptions}>
+        {available ? 'Mua nhanh' : 'Hết hàng'} · {price}
+      </Button>
+      {visited && <QuickBuy product={product} group={shades} open={open} close={close} trigger={trigger} />}
+    </article>
+  );
+}

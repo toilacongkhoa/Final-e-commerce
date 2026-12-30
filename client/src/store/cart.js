@@ -5,19 +5,34 @@ import { persist } from 'zustand/middleware';
 import { track } from '../lib/tracker';
 
 export const useCart = create(persist((set, get) => ({
-  items: [], // { id, slug, name, price, image, qty }
+  items: [],
+  giftBag: null,
+  setGiftBag(giftBag) { set({ giftBag }); },
   add(product, qty = 1, source = 'product') {
-    const price = product.salePrice ?? product.price;
-    const items = [...get().items];
-    const found = items.find((i) => i.id === product.id);
-    if (found) found.qty += qty;
-    else items.push({ id: product.id, slug: product.slug, name: product.name, price, image: product.images?.[0]?.url, qty });
-    set({ items });
-    track('add_to_cart', { productId: product.id, qty, source });
+    const { id, slug, name, brand, stock, images } = product;
+    const items = get().items;
+    const previous = items.find((item) => item.id === id)?.qty ?? 0;
+    const added = Math.min(qty, (stock ?? Infinity) - previous);
+    if (!Number.isSafeInteger(added) || added < 1) return;
+    const line = {
+      id, slug, name, brand: brand?.name, stock, image: images?.[0]?.url,
+      price: product.salePrice ?? product.price, qty: previous + added,
+    };
+    // Đặt món vừa thêm lên đầu, kể cả khi đã có cùng mã hàng.
+    set({ items: [line, ...items.filter((item) => item.id !== id)] });
+    track('add_to_cart', { productId: id, qty: added, source });
   },
-  setQty(id, qty) { set({ items: get().items.map((i) => (i.id === id ? { ...i, qty: Math.max(1, qty) } : i)) }); },
-  remove(id) { set({ items: get().items.filter((i) => i.id !== id) }); },
-  clear() { set({ items: [] }); },
+  setQty(id, qty) {
+    if (!Number.isSafeInteger(qty)) return;
+    set({ items: get().items.map((item) => item.id === id
+      ? { ...item, qty: Math.max(1, Math.min(qty, item.stock ?? Infinity)) }
+      : item) });
+  },
+  remove(id) {
+    const items = get().items.filter((item) => item.id !== id);
+    set({ items, giftBag: items.length ? get().giftBag : null });
+  },
+  clear() { set({ items: [], giftBag: null }); },
 }), { name: 'gl_cart' }));
 
 export const cartCount = (s) => s.items.reduce((n, i) => n + i.qty, 0);

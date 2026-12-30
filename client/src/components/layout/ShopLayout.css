@@ -1,0 +1,21 @@
+.store-main { flex: 1; min-width: 0; }
+.store-page { padding-block: clamp(24px, 3vw, 60px) 80px; }
+.store-skip { position: fixed; top: -100px; left: 1rem; z-index: 40; padding: 10px; background: white; }
+.store-skip:focus { top: 1rem; }
+.store-logo {
+  font-size: clamp(38px, 4.2vw, 68px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -.085em;
+  padding-right: .08em;
+  padding-bottom: .1em;
+}
+.store-logo span { color: #8d9c73; }
+.storefront.collection {
+  --gutter: clamp(12px, 2.25vw, 48px);
+  --radius: clamp(8px, .65vw, 14px);
+  --panel: #f0f1eb;
+  background: white;
+  color: #41483d;
+}
+.collection .store-page { padding-top: 0; padding-bottom: clamp(45px, 6vw, 110px); }

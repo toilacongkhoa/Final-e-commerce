@@ -1,30 +1,33 @@
 import { create } from 'zustand';
-import { api, refreshSession, setAccessToken } from '../lib/api';
-
-const readCookie = (name) => document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.split('=')[1];
+import { csrfHeaders, refreshSession } from '../lib/api';
+import * as auth from '../services/auth.service';
 
 export const useAuth = create((set) => ({
   user: null,
   ready: false,
   async init() {
-    try { const { user } = await refreshSession(); set({ user }); } catch { /* chưa đăng nhập */ }
+    if (!csrfHeaders()['X-CSRF-Token']) {
+      set({ ready: true });
+      return;
+    }
+    try {
+      const { user } = await refreshSession();
+      set({ user });
+    } catch { /* chưa đăng nhập */ }
     set({ ready: true });
   },
   async login(email, password) {
-    const { data } = await api.post('/auth/login', { email, password });
-    setAccessToken(data.accessToken);
-    set({ user: data.user });
-    return data.user;
+    const user = await auth.login(email, password);
+    set({ user });
+    return user;
   },
   async register(payload) {
-    const { data } = await api.post('/auth/register', payload);
-    setAccessToken(data.accessToken);
-    set({ user: data.user });
-    return data.user;
+    const user = await auth.register(payload);
+    set({ user });
+    return user;
   },
   async logout() {
-    await api.post('/auth/logout', null, { headers: { 'X-CSRF-Token': readCookie('csrf_token') ?? '' } }).catch(() => {});
-    setAccessToken(null);
+    await auth.logout().catch(() => {}); // Vẫn đăng xuất cục bộ khi mất kết nối.
     set({ user: null });
   },
 }));

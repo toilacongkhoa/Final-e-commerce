@@ -5,7 +5,10 @@ import axios from 'axios';
 let accessToken = null;
 export const setAccessToken = (t) => { accessToken = t; };
 
-const readCookie = (name) => document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.split('=')[1];
+export function csrfHeaders() {
+  const token = document.cookie.split('; ').find((cookie) => cookie.startsWith('csrf_token='));
+  return { 'X-CSRF-Token': token?.slice('csrf_token='.length) ?? '' };
+}
 
 export const api = axios.create({ baseURL: '/api', withCredentials: true });
 
@@ -17,7 +20,7 @@ api.interceptors.request.use((config) => {
 let refreshing = null;
 export const refreshSession = () => {
   refreshing ??= axios
-    .post('/api/auth/refresh', null, { withCredentials: true, headers: { 'X-CSRF-Token': readCookie('csrf_token') ?? '' } })
+    .post('/api/auth/refresh', null, { withCredentials: true, headers: csrfHeaders() })
     .then((r) => { setAccessToken(r.data.accessToken); return r.data; })
     .finally(() => { refreshing = null; });
   return refreshing;
