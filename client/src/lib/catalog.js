@@ -1,3 +1,5 @@
+import { packshots } from './packshots.js';
+
 export const SORT_LABELS = {
   newest: 'Mới nhất',
   price_asc: 'Giá tăng dần',
@@ -29,12 +31,10 @@ const categoryImages = {
 };
 
 export function productImage(product) {
-  const image = product.images?.[0];
-  if (image?.url && !image.url.startsWith('https://picsum.photos/')) return image;
+  const image = product.images?.find(({ url }) => url && !url.startsWith('https://picsum.photos/'));
+  if (image) return image;
   const type = categoryImages[product.category?.slug] ?? 'serum';
-  // Mỗi nhóm có 5 ảnh minh họa cho dữ liệu mẫu của shop.
-  const variant = product.id % 5;
-  const file = sampleShade(product) ?? (variant ? `${type}-${variant}` : type);
+  const file = packshots[product.slug] ?? type;
   return { url: `/storefront/${file}.webp`, alt: `Ảnh minh họa ${product.name}`, illustration: true };
 }
 
@@ -77,8 +77,8 @@ export function productGallery(product) {
     makeup: 'base', serum: 'gel', toner: 'gel', cleanser: 'gel', lip: 'gel',
   }[type] ?? 'cream');
   return [
-    { url: editorialImage(product), alt: 'Ảnh minh họa ' + product.name },
     productImage(product),
+    { url: editorialImage(product), alt: 'Ảnh minh họa ' + product.name },
     { url: `/storefront/texture-${texture}.webp`, alt: 'Minh họa kết cấu mỹ phẩm' },
   ];
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../../../store/auth';
 import { useProduct, useProducts, useShades } from '../../../hooks/useProducts';
 import { productGallery, shadeGroupFor } from '../../../lib/catalog';
 import { track } from '../../../lib/tracker';
@@ -14,6 +15,7 @@ import Reviews from './Reviews';
 import './ProductDetail.css';
 
 function ProductOverview({ product, group }) {
+  const owner = useAuth((state) => state.user?.id ?? 'guest');
   const [quantity, setQuantity] = useState(1);
   const buyRow = useRef(null);
   const shades = useShades(group);
@@ -22,7 +24,20 @@ function ProductOverview({ product, group }) {
   const related = data?.items.filter((item) =>
     item.id !== product.id && !group.some((option) => option.slug === item.slug)
   ).slice(0, 8);
-  const purchase = { product, shades, quantity: Math.min(quantity, product.stock || 1), buyRow };
+  const reviewKey = 'gl_reviews_' + owner + '_' + product.slug;
+  const [changes, update] = useState({});
+  const local = changes[reviewKey] ?? JSON.parse(sessionStorage.getItem(reviewKey) ?? '[]');
+  function saveReview(review) {
+    const next = [review, ...local].slice(0, 20);
+    sessionStorage.setItem(reviewKey, JSON.stringify(next));
+    update({ ...changes, [reviewKey]: next });
+  }
+  const ratingCount = (product.ratingCount ?? 0) + local.length;
+  const reviewed = local.length ? {
+    ...product, reviews: [...local, ...product.reviews], ratingCount,
+    ratingAvg: (Number(product.ratingAvg ?? 0) * (product.ratingCount ?? 0) + local.reduce((sum, r) => sum + r.rating, 0)) / ratingCount,
+  } : product;
+  const purchase = { product: reviewed, shades, quantity: Math.min(quantity, product.stock || 1), buyRow };
 
   return (
     <article className="store-detail">
@@ -43,7 +58,7 @@ function ProductOverview({ product, group }) {
             renderItem={(item) => <ProductCard product={item} />} />
         </section>
       )}
-      <Reviews key={`reviews-${product.id}`} product={product} />
+      <Reviews key={reviewKey} product={reviewed} onSave={saveReview} />
       <StickyBuy {...purchase} />
     </article>
   );

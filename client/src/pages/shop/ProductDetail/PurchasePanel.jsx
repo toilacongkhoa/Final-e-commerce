@@ -1,3 +1,4 @@
+import FavoriteButton from '../../../components/product/FavoriteButton';
 import { useEffect, useId, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import Button from '../../../components/ui/Button';
@@ -117,8 +118,8 @@ export function PurchasePanel({ product, shades, quantity, setQuantity, buyRow }
   }
 
   return (
-    <section className="detail-panel" aria-label="Thông tin và mua sản phẩm" tabIndex={0}>
-      <h1 className="store-heading">{product.name}</h1>
+    <section className="detail-panel" aria-label="Thông tin và mua sản phẩm">
+      <div className="gl-row"><h1 className="store-heading">{product.name}</h1><FavoriteButton product={product} /></div>
       <div className="detail-meta">
         <nav aria-label="Đường dẫn trang">
           <Link to="/san-pham">Cửa hàng</Link> / <Link to={`/danh-muc/${product.category.slug}`}>{product.category.name}</Link>

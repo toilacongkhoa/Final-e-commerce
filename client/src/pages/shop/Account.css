@@ -1,0 +1,47 @@
+.account-page { max-width: 1140px; }
+.account-nav { margin-block: 20px 32px; border-bottom: 1px solid var(--line); }
+.account-nav nav { display: flex; gap: clamp(16px, 3vw, 42px); }
+.account-nav :is(a,button,span) { padding-block: 13px; }
+.account-nav nav a { color: var(--muted); border-bottom: 2px solid transparent; }
+.account-nav nav .active { border-color: currentColor; color: var(--ink); font-weight: 600; }
+.account-nav button { color: var(--muted); }
+.account-nav button:hover { text-decoration: underline; }
+.account-profile { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr); gap: 20px; margin-bottom: 38px; }
+.account-identity, .account-panel, .account-orders { background: var(--panel); border-radius: var(--radius); }
+.account-identity { display: flex; flex-direction: column; overflow: clip; }
+.account-identity img { height: 180px; min-height: 0; flex: 1 0 180px; width: 100%; object-fit: cover; object-position: center 40%; }
+.account-identity > div, .account-panel, .account-orders { padding: clamp(20px, 2.5vw, 40px); }
+.account-identity h2 { margin: 10px 0 6px; }
+.account-identity .store-text-link { margin-top: 16px; }
+.account-stack { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; }
+.account-skin { background: #e6ebde; }
+.account-skin .store-button { margin-top: 22px; }
+.account-page .gl-row { flex-wrap: wrap; }
+.account-page .gl-note { margin-top: 12px; }
+.account-page .store-text-link { white-space: nowrap; }
+.account-address { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.account-address .store-text-link { margin-top: 12px; font-size: 14px; }
+.account-modal { width: min(92vw, 600px); }
+.account-modal .gl-form { padding: clamp(18px, 3vw, 34px); }
+.account-modal .store-circle { font-size: 22px; flex-shrink: 0; }
+.account-orders { background: white; border: 1px solid var(--line); }
+.account-orders .account-line { gap: 18px; padding-block: 20px; }
+.account-line:last-child { border-bottom: 0; padding-bottom: 0; }
+.account-line small:first-child { margin: 0 0 4px; }
+.account-line img { aspect-ratio: 1; object-fit: cover; }
+.account-empty { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: space-between; padding-top: 24px; }
+.account-search { display: flex; gap: 12px; }
+.account-search input { width: min(100%, 440px); min-width: 0; font-size: 16px; }
+@media (max-width: 760px) {
+  .account-profile { grid-template-columns: minmax(0, 1fr); margin-bottom: 16px; }
+  .account-profile, .account-stack { gap: 16px; }
+  .account-nav { margin-block: 10px 22px; font-size: 14px; }
+  .account-identity img { min-height: 0; flex: none; height: clamp(125px, 35vw, 208px); }
+  .account-search { flex-direction: column; }
+  .account-search input { width: 100%; }
+  .account-orders .account-line { grid-template-columns: 52px minmax(0, 1fr); gap: 8px 14px; font-size: 14px; }
+  .account-line > span:last-child { grid-column: 2; }
+  .account-line small { font-size: 13px; }
+  .account-page .store-text-link { font-size: 14px; }
+}
+.account-shortcuts { display: flex; flex-wrap: wrap; gap: 0 22px; }

@@ -7,17 +7,16 @@
   align-items: start;
 }
 .gl-two { gap: 14px; }
-.gl-box, .gl-profile, .gl-split, .gl-modal, .gl-empty {
+.gl-box, .gl-split, .gl-modal, .gl-empty {
   background: var(--panel);
   border-radius: var(--radius);
   overflow: clip;
 }
 .gl-split { gap: 0; align-items: stretch; max-width: 1520px; margin: auto; }
-.gl-pane, .gl-box, .gl-profile .gl-form, .gl-modal .gl-form { padding: clamp(24px, 3.3vw, 60px); }
+.gl-pane, .gl-box, .gl-modal .gl-form { padding: clamp(24px, 3.3vw, 60px); }
 .gl-pane { display: grid; align-items: center; min-height: clamp(560px, 74svh, 870px); }
 .gl-visual { position: relative; overflow: clip; }
 .gl-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.gl-profile img { width: 100%; height: clamp(180px, 22vw, 330px); object-fit: cover; }
 .gl-form { display: grid; gap: 17px; align-content: center; min-width: 0; }
 .gl-auth .gl-form { width: min(100%, 430px); margin-inline: auto; }
 .gl-form .store-heading { margin-bottom: 10px; }
@@ -46,7 +45,6 @@
 .gl-password { position: relative; }
 .gl-password input { padding-right: 72px; }
 .gl-password button { position: absolute; right: 0; bottom: 0; padding: 15px; font-size: 14px; }
-.gl-profile .gl-row { border-block: 1px solid var(--line); padding-block: 18px; }
 .gl-line {
   display: grid;
   grid-template-columns: 70px minmax(0,1fr) auto;
@@ -75,7 +73,8 @@
 .gl-payments input { accent-color: var(--color-brand-600); }
 .gl-payments strong { margin-left: auto; }
 .gl-payments label:has(:checked) { border-color: var(--color-brand-500); background: var(--panel); }
-.gl-modal { margin: auto; width: min(460px, 92vw); color: var(--ink); max-height: 90dvh; overflow: auto; }
+body:has(.gl-modal[open]) { overflow: hidden; }
+.gl-modal { overscroll-behavior: contain; margin: auto; width: min(460px, 92vw); color: var(--ink); max-height: 90dvh; overflow: auto; }
 .gl-recipient { background: white; border-radius: 12px; padding: 14px; overflow-wrap: anywhere; }
 .gl-recipient p { margin-top: 6px; }
 .gl-modal::backdrop { background: #10160dc2; }
@@ -90,7 +89,7 @@
 }
 @media (max-width: 520px) {
   .gl-two { grid-template-columns: 1fr; }
-  .gl-box, .gl-pane, .gl-profile .gl-form { padding: 22px 16px; }
+  .gl-box, .gl-pane { padding: 22px 16px; }
   .gl-line { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 9px; font-size: 14px; }
   .gl-form { gap: 14px; }
   .gl-voucher .store-button, .gl-order-links .store-button { padding-inline: 13px; }

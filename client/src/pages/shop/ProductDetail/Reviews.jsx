@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import ReviewForm from './ReviewForm';
 
-export default function Reviews({ product }) {
+export default function Reviews({ product, onSave }) {
   const { reviews, ratingCount, ratingAvg } = product;
   const [stars, setStars] = useState(0);
   const [sort, setSort] = useState('recent');
@@ -13,6 +14,11 @@ export default function Reviews({ product }) {
       {ratingCount > 0 ? (
         <p>★ {Number(ratingAvg).toFixed(1)} / 5 · {ratingCount} đánh giá</p>
       ) : <p>Chưa có đánh giá cho sản phẩm này.</p>}
+      <ReviewForm product={product} onSave={(review) => {
+        setStars(0);
+        setSort('recent');
+        onSave(review);
+      }} />
       {reviews.length > 0 && <>
         {ratingCount > reviews.length && <p>Hiển thị {reviews.length} đánh giá mới nhất.</p>}
         <div className="detail-filters">
@@ -28,7 +34,7 @@ export default function Reviews({ product }) {
         </div>
         {visible.map((review) => (
           <article key={review.id}>
-            <div><strong>{review.user.fullName}</strong><p>{new Date(review.createdAt).toLocaleDateString('vi-VN')}</p></div>
+            <div><strong>{review.user.fullName}</strong>{review.demo && <p>Đánh giá thử</p>}<p>{new Date(review.createdAt).toLocaleDateString('vi-VN')}</p></div>
             <div><span aria-label={review.rating + ' sao'}>{'★'.repeat(review.rating)}</span><p>{review.content}</p></div>
           </article>
         ))}

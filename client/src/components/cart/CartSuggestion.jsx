@@ -43,7 +43,10 @@ export default function CartSuggestion({ items, onNavigate }) {
   const { data } = useProducts({ category: 'trang-diem', limit: 24 });
   const add = useCart((state) => state.add);
   const [slug, setSlug] = useState(null);
-  const available = data?.items.filter((p) => p.stock && !items.some((item) => item.id === p.id));
+  const removedId = useCart((state) => state.removed?.item.id);
+  const available = data?.items.filter((p) =>
+    p.stock && p.id !== removedId && !items.some((item) => item.id === p.id)
+  );
   if (!available?.length) return null;
 
   // Ưu tiên một dòng sản phẩm còn đủ màu để người mua chọn ngay trong giỏ.
@@ -55,7 +58,7 @@ export default function CartSuggestion({ items, onNavigate }) {
 
   return (
     <section className="cart-suggestion">
-      <h3>Hoàn thiện <strong>routine</strong> của bạn</h3>
+      <h3>{items.length ? <>Hoàn thiện <strong>routine</strong> của bạn</> : 'Có thể bạn thích'}</h3>
       <div className="cart-offer">
         <img src={image.url} alt="" key={product.id} width="76" height="76" />
         <div>

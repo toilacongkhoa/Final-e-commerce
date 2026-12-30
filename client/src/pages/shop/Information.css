@@ -1,0 +1,22 @@
+.gl-info nav { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: clamp(22px, 3vw, 48px); }
+.gl-info nav a { border: 1px solid var(--line); border-radius: 50px; padding: 10px 18px; }
+.gl-info nav a.active, .gl-info nav a:hover { background: var(--color-brand-600); color: white; }
+.info-photo { position: sticky; top: 110px; overflow: hidden; border-radius: var(--radius); }
+.info-photo img { width: 100%; height: min(70svh, 680px); object-fit: cover; }
+.info-content { display: grid; gap: 18px; font-size: clamp(16px, 1.3vw, 20px); line-height: 1.6; }
+.info-content h1 { margin-bottom: 12px; }
+.info-content h2 { margin-top: 12px; }
+.info-content section p { margin-top: 10px; }
+.info-content > a { justify-self: start; }
+.info-content .store-field { background: white; font-size: 16px; width: 100%; }
+.info-content details { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.info-content summary { display: flex; justify-content: space-between; gap: 12px; font-weight: 500; list-style: none; }
+.info-content summary::after { content: '+'; }
+.info-content details[open] summary::after { content: '−'; }
+.info-content details p { margin-block: 14px; color: var(--muted); }
+@media (max-width: 860px) {
+  .info-photo { position: static; }
+  .info-photo img { height: clamp(150px, 24svh, 280px); }
+  .gl-info nav { gap: 6px; }
+  .gl-info nav a { padding: 9px 10px; font-size: 13px; }
+}

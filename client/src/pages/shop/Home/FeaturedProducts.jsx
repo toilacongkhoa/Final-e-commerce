@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useProducts } from '../../../hooks/useProducts';
 import { SHOP_GROUPS } from '../../../lib/catalog';
 import Carousel from '../../../components/ui/Carousel';
-import ProductCard from '../../../components/product/ProductCard';
+import ProductCard, { ProductPlaceholder } from '../../../components/product/ProductCard';
+
+const loadingCards = Array.from({ length: 4 }, (_, id) => ({ id }));
 
 const collections = [
   { slug: '', name: 'Nổi bật' },
@@ -27,11 +29,12 @@ export default function FeaturedProducts() {
 
   return (
     <section className="store-wrap store-section store-featured" aria-label="Bộ sưu tập sản phẩm">
-      <Carousel key={category} className="store-product-rail" items={products.data?.items ?? []}
-        label="Sản phẩm" heading={tabs} renderItem={(product) => <ProductCard product={product} />}
+      <Carousel slideKey={category} className="store-product-rail" loading={products.isPending}
+        items={products.isPending ? loadingCards : products.data?.items ?? []}
+        label="Sản phẩm" heading={tabs} renderItem={(product) => products.isPending ? <ProductPlaceholder /> : <ProductCard product={product} />}
         link={<Link className="store-text-link" to={category ? `/danh-muc/${category}` : '/san-pham'}>Xem tất cả</Link>}
       />
-      {products.isPending && <p className="store-status" role="status">Đang tải sản phẩm…</p>}
+      {products.isPending && <p className="sr-only" role="status">Đang tải sản phẩm…</p>}
       {products.isError && <p className="store-status" role="status">Chưa tải được sản phẩm. <button className="store-text-link" type="button" onClick={() => products.refetch()}>Thử lại</button></p>}
       {products.data?.items.length === 0 && <p className="store-status">Chưa có sản phẩm trong danh mục này.</p>}
     </section>

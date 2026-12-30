@@ -40,3 +40,10 @@
   .collection-footer-links > * { gap: 8px; font-size: 13px; padding: 14px; }
   .collection-footer .store-button { font-size: 12px; padding: 6px 10px; }
 }
+.store-info-links { display: flex; flex-wrap: wrap; gap: 12px 24px; font-size: 14px; }
+.collection-footer .store-info-links { padding: 20px 16px 0; justify-content: center; }
+.store-footer nav { flex-wrap: wrap; }
+.store-info-links a:hover { text-decoration: underline; }
+@media (max-width: 600px) {
+  .store-footer nav { gap: 12px 18px; font-size: 14px; }
+}

@@ -3,8 +3,17 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { editorialImage, productImage, shadeGroupFor } from '../../lib/catalog';
 import { SKIN_LABEL, vnd } from '../../lib/format';
 import Button from '../ui/Button';
+import FavoriteButton from './FavoriteButton';
 import QuickBuy from './QuickBuy';
 import './ProductCard.css';
+
+export function ProductPlaceholder() {
+  return (
+    <div className="product-placeholder" aria-hidden="true">
+      <div className="product-placeholder-image" />
+    </div>
+  );
+}
 
 export default function ProductCard({ product, collection = false }) {
   const image = productImage(product);
@@ -43,6 +52,7 @@ export default function ProductCard({ product, collection = false }) {
         </div>
         <div className="store-product-alt"><img src={editorialImage(product)} alt="" loading="lazy" /></div>
       </Link>
+      <FavoriteButton product={product} tabIndex={open ? -1 : 0} />
       {collection && (
         <button type="button" className="collection-add" disabled={!available} tabIndex={open ? -1 : 0}
           aria-label={shades ? `Chọn màu ${product.name}` : `Thêm ${product.name} vào giỏ, ${price}`}

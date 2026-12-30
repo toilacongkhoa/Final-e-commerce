@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import useCompleteOrder from '../../hooks/useCompleteOrder';
 import useShopDraft from '../../hooks/useShopDraft';
 import { cartTotal, useCart } from '../../store/cart';
+import { notify } from '../../store/feedback';
 import { useAuth } from '../../store/auth';
 import { getUtm, track } from '../../lib/tracker';
-import { campaigns, coupons, demoTotals, recordOrder } from '../../lib/demoOrders';
+import { campaigns, coupons, demoTotals } from '../../lib/demoOrders';
 import { vnd } from '../../lib/format';
 import Seo from '../../components/Seo';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
-import Field from '../../components/ui/Field';
+import ShippingFields from './ShippingFields';
 import OrderSummary from './OrderSummary';
 
 function Voucher({ subtotal, code, onApply, voucher }) {
@@ -24,13 +26,14 @@ function Voucher({ subtotal, code, onApply, voucher }) {
     if (!coupons.includes(value)) return setError('Mã không hợp lệ. Thử LINH10.');
     if (subtotal < 300000) return setError('Mã áp dụng từ 300.000 ₫.');
     onApply(value);
+    notify('Đã áp dụng mã ' + value + '.');
     setError('');
     track('apply_voucher', { code: value, demo: true });
   }
   return (
     <div className="gl-voucher">
       {code ? (
-        <p className="gl-row">{code} · Giảm 10% <button type="button" className="store-text-link" onClick={() => onApply('')}>Gỡ mã</button></p>
+        <p className="gl-row">{code} · Giảm 10% <button type="button" className="store-text-link" onClick={() => { onApply(''); notify('Đã gỡ mã ưu đãi.'); }}>Gỡ mã</button></p>
       ) : (
         <form onSubmit={apply}>
           <div className="gl-row">
@@ -48,7 +51,8 @@ function Voucher({ subtotal, code, onApply, voucher }) {
 }
 
 export default function Checkout() {
-  const { items, giftBag, clear } = useCart();
+  const finish = useCompleteOrder();
+  const { items, giftBag } = useCart();
   const subtotal = useCart(cartTotal);
   const { user, ready } = useAuth();
   const navigate = useNavigate();
@@ -59,6 +63,8 @@ export default function Checkout() {
   const [voucher, setVoucher] = useShopDraft('voucher', '');
   const [method, setMethod] = useShopDraft('method', 'COD');
   const order = { items, giftBag, method, ...demoTotals(subtotal, voucher) };
+
+  useEffect(() => { delete drafts.payment; }, [drafts]);
 
   useEffect(() => {
     if (subtotal) track('begin_checkout', { cart_value: subtotal, demo: true });
@@ -71,13 +77,11 @@ export default function Checkout() {
   }
 
   function complete() {
-    const saved = recordOrder(user, order);
     confirm.current.close();
-    delete drafts.shipping;
-    delete drafts.method;
-    delete drafts.voucher;
-    clear();
-    navigate('/thanh-toan/ket-qua?ma=' + saved.ref, { replace: true });
+    if (method === 'VNPay') {
+      drafts.payment = order;
+      navigate('/thanh-toan/vnpay');
+    } else finish(order);
   }
 
   if (!ready) return <p className="store-status">Đang tải…</p>;
@@ -100,28 +104,13 @@ export default function Checkout() {
             {!user && <Link className="store-text-link" state={{ checkout: true }} to="/dang-nhap">Đăng nhập</Link>}
           </div>
           <p className="gl-note">Đặt thử với thông tin mẫu. GlowLab không gửi đơn hoặc thu tiền.</p>
-          <Field name="email" label="Email" type="email" autoComplete="email" defaultValue={shipping.email ?? user?.email} placeholder="ban@example.com" />
-          <h2>Giao hàng</h2>
-          <div className="gl-two">
-            <Field name="name" label="Họ và tên" autoComplete="name" defaultValue={shipping.name ?? user?.fullName} minLength={2} pattern=".*\S.*" />
-            <Field name="phone" defaultValue={shipping.phone} label="Số điện thoại" type="tel" inputMode="tel" autoComplete="tel" placeholder="09xx xxx xxx"
-              onInput={(e) => {
-                const input = e.currentTarget;
-                input.value = input.value.replace(/[\s.-]/g, '').replace(/^\+84/, '0');
-              }}
-              pattern="0[0-9]{9}" title="10 chữ số, bắt đầu bằng 0" />
-          </div>
-          <Field name="address" defaultValue={shipping.address} label="Số nhà, tên đường" autoComplete="address-line1" minLength={3} pattern=".*\S.*" />
-          <div className="gl-two">
-            <Field name="ward" defaultValue={shipping.ward} label="Phường / Xã" autoComplete="address-level2" pattern=".*\S.*" />
-            <Field name="city" defaultValue={shipping.city} label="Tỉnh / Thành phố" autoComplete="address-level1" pattern=".*\S.*" />
-          </div>
+          <ShippingFields shipping={shipping} user={user} />
           <h2>Phương thức thanh toán</h2>
           <div className="gl-payments">
             {['COD', 'VNPay'].map((id) => (
               <label key={id}>
                 <input name="payment" value={id} type="radio" checked={method === id} onChange={() => setMethod(id)} />
-                {id === 'COD' ? 'Thanh toán khi nhận hàng' : 'Thanh toán trực tuyến'}
+                {id === 'COD' ? 'Thanh toán khi nhận hàng' : 'Trực tuyến · Mô phỏng'}
                 <strong>{id}</strong>
               </label>
             ))}
@@ -143,8 +132,8 @@ export default function Checkout() {
             <p>{[recipient.address, recipient.ward, recipient.city].join(', ')}</p>
             <p>{items.reduce((sum, item) => sum + item.qty, 0)} sản phẩm · {method}</p>
           </div>}
-          <p>Đơn thử sẽ được lưu trong tab này và giỏ hàng sẽ được làm trống. Không phát sinh giao dịch hay giao hàng.</p>
-          <Button primary onClick={complete}>Xác nhận thử · {vnd(order.total)}</Button>
+          <p>{method === 'VNPay' ? 'Bạn sẽ chọn kết quả thanh toán ở bước tiếp theo. Không có giao dịch thật.' : 'Đơn thử được lưu trong tab này và giỏ hàng sẽ được làm trống. Không thu tiền hay giao hàng.'}</p>
+          <Button primary onClick={complete}>{method === 'VNPay' ? 'Tiếp tục với VNPay' : 'Xác nhận thử'} · {vnd(order.total)}</Button>
           <button type="button" onClick={() => confirm.current.close()}>Quay lại</button>
         </div>
       </Modal>

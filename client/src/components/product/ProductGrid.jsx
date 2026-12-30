@@ -1,11 +1,19 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import ProductCard from './ProductCard';
+import ProductCard, { ProductPlaceholder } from './ProductCard';
 import './ProductGrid.css';
 
 export default function ProductGrid({ items, promotions = [], compact }) {
+  const layout = compact ? 'collection-grid is-compact' : 'collection-grid';
+  if (!items) return (
+    <div className={layout} role="status">
+      <span className="sr-only">Đang tải sản phẩm…</span>
+      {Array.from({ length: 6 }, (_, index) => <ProductPlaceholder key={index} />)}
+    </div>
+  );
+
   return (
-    <div className={compact ? 'collection-grid is-compact' : 'collection-grid'}>
+    <div className={layout}>
       {items.map((product, index) => {
         const promo = promotions.find((item) => item.index === index);
         return (
