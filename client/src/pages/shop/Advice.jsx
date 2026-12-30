@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import useShopDraft from '../../hooks/useShopDraft';
 import { Link } from 'react-router-dom';
 import { productImage, SHOP_CATEGORIES } from '../../lib/catalog';
-import { SKIN_LABEL, vnd } from '../../lib/format';
+import { normalize, SKIN_LABEL, vnd } from '../../lib/format';
 import { getProducts } from '../../services/product.service';
 import Seo from '../../components/Seo';
 import Button from '../../components/ui/Button';
@@ -10,7 +10,6 @@ import './Advice.css';
 
 const examples = ['Serum cho da dầu', 'Kem dưỡng cho da khô', 'Son môi'];
 const concerns = { acne: 'mụn', dark_spot: 'thâm', aging: 'lão hóa', pores: 'lỗ chân lông', dullness: 'xỉn', dehydration: 'thiếu nước' };
-const normalize = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
 
 async function suggest(text) {
   const phrase = normalize(text);

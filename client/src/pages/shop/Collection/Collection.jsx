@@ -34,7 +34,7 @@ export default function Collection() {
         filters={filters} updateFilter={updateFilter} clearFilters={clearFilters} total={data?.total}
         compact={compact} setCompact={setCompact}
       />
-      {isPending && <p className="store-status" role="status">Đang tải sản phẩm…</p>}
+      {isPending && <ProductGrid compact={compact} />}
       {isError && (
         <p className="store-status" role="status">
           Chưa tải được sản phẩm. <button className="store-text-link" type="button" onClick={() => refetch()}>Thử lại</button>

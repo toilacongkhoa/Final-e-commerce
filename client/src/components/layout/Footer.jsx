@@ -3,6 +3,15 @@ import { useAuth } from '../../store/auth';
 import Button from '../ui/Button';
 import './Footer.css';
 
+function InfoLinks() {
+  return <nav className="store-info-links" aria-label="Hỗ trợ">
+    <Link to="/gioi-thieu">Về GlowLab</Link>
+    <Link to="/faq">Câu hỏi thường gặp</Link>
+    <Link to="/chinh-sach">Chính sách</Link>
+    <Link to="/yeu-thich">Yêu thích</Link>
+  </nav>;
+}
+
 function CollectionFooter({ user }) {
   return (
     <footer className="store-wrap collection-footer">
@@ -39,6 +48,7 @@ function CollectionFooter({ user }) {
           <Link to="/don-hang">Đơn hàng của tôi</Link>
         </nav>
       </div>
+      <InfoLinks />
       <p>© 2026 GlowLab · Việt Nam (VND)</p>
     </footer>
   );
@@ -57,6 +67,7 @@ export default function Footer({ isCollection }) {
           <Link to="/skin-quiz">Skin Quiz</Link>
           <Link to={user ? '/tai-khoan' : '/dang-nhap'}>Tài khoản</Link>
         </nav>
+        <InfoLinks />
         <p>© 2026 GlowLab · Đồ án Thương mại điện tử</p>
       </div>
     </footer>

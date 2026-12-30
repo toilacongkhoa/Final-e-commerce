@@ -1,0 +1,18 @@
+.gl-notices, .gl-confirm { font: 15px/1.45 "Helvetica Neue", Arial, sans-serif; overflow-wrap: anywhere; }
+.gl-notices { pointer-events: none; position: fixed; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 50; width: max-content; max-width: 92vw; }
+body:has(.detail-dock[data-visible="true"]) .gl-notices { bottom: 100px; }
+.gl-notices > div { display: flex; gap: 14px; align-items: center; color: white; padding: 6px 8px 6px 20px; border-radius: 16px; background: #34422f; box-shadow: 0 8px 28px #19211324; }
+.gl-notices button { pointer-events: auto; cursor: pointer; min-width: 38px; height: 38px; font-size: 22px; }
+body:has(.gl-confirm[open]) { overflow: hidden; }
+.gl-confirm { margin: auto; border-radius: 20px; background: #faf9f6; color: #30332d; width: min(92vw,420px); }
+.gl-confirm form { padding: 26px; }
+.gl-confirm h2 { font-size: 24px; letter-spacing: -.04em; line-height: 1.2; }
+.gl-confirm p { margin: 14px 0 22px; color: #61665b; }
+.gl-confirm form div { display: flex; flex-wrap: wrap; gap: 10px; }
+.gl-confirm button { flex: 1 0 auto; border: 1px solid #a2a79e; border-radius: 60px; padding: 11px 18px; cursor: pointer; }
+.gl-confirm button[type=submit] { background: #394630; color: white; border-color: transparent; }
+.gl-confirm::backdrop { background: #10160daa; }
+@media (prefers-reduced-motion: no-preference) {
+  .gl-notices > div, .gl-confirm[open] { animation: gl-enter .25s ease-out; }
+}
+@media print { .gl-notices { display: none; } }

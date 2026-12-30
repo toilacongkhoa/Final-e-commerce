@@ -14,9 +14,10 @@ import productRoutes from './modules/products/products.routes.js';
 import eventRoutes from './modules/events/events.routes.js';
 import quizRoutes from './modules/quiz/quiz.routes.js';
 import paymentRoutes from './modules/payments/payments.routes.js';
+import adminRouter from './modules/admin/admin.routes.js';
 import analyticsRoutes from './modules/analytics/analytics.routes.js';
 import {
-  adminRouter, cartRouter, chatRouter, ingredientsRouter, ordersRouter, verifyRouter, vouchersRouter,
+  cartRouter, chatRouter, ingredientsRouter, ordersRouter, verifyRouter, vouchersRouter,
 } from './modules/stubs/index.js';
 import { prisma } from './lib/prisma.js';
 

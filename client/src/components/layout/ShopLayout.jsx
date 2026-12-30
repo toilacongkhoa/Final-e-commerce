@@ -41,11 +41,16 @@ export default function ShopLayout() {
       : `${product.name} đã đạt số lượng tối đa trong giỏ.`);
   }
 
-  function addExtras(products, source = 'routine') {
+  function addExtras(products, source = 'routine', quantities = {}) {
     let added = 0;
-    for (const product of products) added += add({ ...product, images: [productImage(product)] }, 1, source);
-    showCart(added === products.length ? '' :
-      `Đã thêm ${added}/${products.length} sản phẩm. Các món còn lại đã đạt giới hạn tồn kho.`);
+    let requested = 0;
+    for (const product of products) {
+      const qty = quantities[product.id] ?? 1;
+      requested += qty;
+      added += add({ ...product, images: [productImage(product)] }, qty, source);
+    }
+    showCart(added === requested ? '' :
+      `Đã thêm ${added}/${requested} sản phẩm. Các món còn lại đã đạt giới hạn tồn kho.`);
   }
 
   function revealImage(event) {

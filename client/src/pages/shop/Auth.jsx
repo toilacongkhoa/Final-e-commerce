@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../store/auth';
+import { notify } from '../../store/feedback';
 import { errorMessage } from '../../lib/api';
 import Seo from '../../components/Seo';
 import Button from '../../components/ui/Button';
@@ -22,6 +23,7 @@ export default function Auth({ signup = false }) {
     setError('');
     try {
       const user = signup ? await register(data) : await login(data.email, data.password);
+      notify(signup ? 'Đã tạo tài khoản.' : 'Đăng nhập thành công.');
       const destination = user.role === 'CUSTOMER' ? '/tai-khoan' : '/admin';
       navigate(state?.checkout ? '/thanh-toan' : destination, { replace: true });
     } catch (err) {
@@ -46,6 +48,7 @@ export default function Auth({ signup = false }) {
               minLength={signup ? 8 : 1} autoComplete={signup ? 'new-password' : 'current-password'} />
             <button type="button" onClick={() => setShow(!show)} aria-pressed={show}>{show ? 'Ẩn' : 'Hiện'}</button>
           </div>
+          {!signup && <Link className="store-text-link justify-self-end" to="/quen-mat-khau">Quên mật khẩu?</Link>}
           {signup && <small>Mật khẩu từ 8 đến 72 ký tự.</small>}
           {error && <p role="alert">{error}</p>}
           <Button primary disabled={busy} type="submit">{busy ? 'Đang xử lý…' : title}</Button>

@@ -27,6 +27,7 @@
   .store-rail:has(.swiper-slide a:hover):not(:has(.store-quick:hover)) .store-swipe { opacity: 1; }
   .store-rail .swiper-slide a:not(.store-quick a) { cursor: none; }
 }
+.store-carousel[aria-busy="true"] .store-progress { visibility: hidden; }
 .store-progress { margin-top: 20px; height: 2px; background: var(--line); overflow: hidden; }
 .store-progress span { width: 25%; height: 100%; background: var(--color-brand-600); display: block; transition: transform .3s; }
 

@@ -1,70 +1,117 @@
+import { useRef } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { getProducts, getProduct } from '../../services/product.service';
-import { SKIN_LABEL, CONCERN_LABEL, vnd } from '../../lib/format';
+import { vnd } from '../../lib/format';
 import { productImage } from '../../lib/catalog';
 import Button from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
 import Seo from '../../components/Seo';
+import SkinProfile from './quiz/SkinProfile';
+import { twoDigits } from './quiz/quizDetails';
+import { getRoutine, priceOf, reasonFor, visibleSteps } from './quiz/routine';
+import './quiz/Routine.css';
 
-const steps = [
-  ['sua-rua-mat', 'Làm sạch'], ['toner', 'Toner'], ['serum', 'Serum'],
-  ['kem-duong', 'Dưỡng ẩm'], ['chong-nang', 'Chống nắng'],
-];
-
-async function matchStep(category, { skinType, sensitive, concerns }) {
-  const { items } = await getProducts({ category, skin: skinType, sort: 'rating', limit: 24 });
-  const score = (item) => item.concerns.filter((value) => concerns.includes(value)).length;
-  const options = items.filter((item) => item.stock > 0).sort((a, b) => score(b) - score(a));
-  if (!sensitive && skinType !== 'SENSITIVE') return options[0];
-  for (const option of options) {
-    const details = await getProduct(option.slug);
-    if (!details.ingredients.some(({ ingredient }) => ingredient.irritant)) return details;
-  }
+function Alternatives({ step, result, choose }) {
+  const dialog = useRef(null);
+  return (
+    <>
+      <button className="store-text-link" aria-haspopup="dialog" aria-label={'Đổi sản phẩm ' + step.name}
+        onClick={() => dialog.current.showModal()}>Đổi món</button>
+      <Modal dialogRef={dialog} className="gl-modal quiz-swap" aria-labelledby={'swap-' + step.slug}>
+        <div>
+          <div className="gl-row">
+            <h3 id={'swap-' + step.slug}>{step.name}</h3>
+            <button className="store-circle" aria-label="Đóng" onClick={() => dialog.current.close()}>×</button>
+          </div>
+          <p>Chọn một sản phẩm thay thế cho bước này.</p>
+          {step.items.map((item) => (
+            <button key={item.id} aria-pressed={step.product.id === item.id}
+              onClick={() => { choose(item.id); dialog.current.close(); }}>
+              <img src={productImage(item).url} alt="" />
+              <span><small>{item.brand.name}</small>{item.name}<small>{reasonFor(item, result)}</small></span>
+              <span>{vnd(priceOf(item))}{step.product.id === item.id && <small>✓ Đang chọn</small>}</span>
+            </button>
+          ))}
+        </div>
+      </Modal>
+    </>
+  );
 }
 
-export default function Routine({ result, reset, day, setDay }) {
+function RoutineItem({ step, index, result, choose, toggle }) {
+  const { product, included } = step;
+  return (
+    <li className="quiz-item">
+      <div className="gl-row">
+        <h3><span>{twoDigits(index + 1)}</span> {step.name}</h3>
+        {step.items.length > 1 && <Alternatives step={step} result={result} choose={choose} />}
+      </div>
+      {!product ? <p className="gl-note">Chưa có sản phẩm khớp với lựa chọn của bạn cho bước này.</p> :
+        <div className="quiz-product">
+          <Link to={'/san-pham/' + product.slug}>
+            <img src={productImage(product).url} alt="" />
+            <span><small>{product.brand.name}</small>{product.name}<small>{reasonFor(product, result)}</small></span>
+            <strong>{vnd(priceOf(product))}</strong>
+          </Link>
+          <label>
+            <input type="checkbox" checked={included} onChange={toggle} aria-label={'Chọn mua ' + product.name} />
+          </label>
+        </div>}
+    </li>
+  );
+}
+
+export default function Routine({ result, questions, answers, choices, setChoices, reset, edit }) {
   const { addExtras } = useOutletContext();
+  const { day = true, simple = false, selected = {}, excluded = [] } = choices;
   const routine = useQuery({
     queryKey: ['routine', result.id],
-    queryFn: () => Promise.all(steps.map(([category]) => matchStep(category, result))),
+    queryFn: () => getRoutine(result),
   });
-  const products = (routine.data ?? []).slice(0, day ? 5 : 4).filter(Boolean);
-  const total = products.reduce((sum, p) => sum + (p.salePrice ?? p.price), 0);
+  const steps = visibleSteps(routine.data ?? [], choices);
+  const products = steps.filter((step) => step.included && step.product).map((step) => step.product);
+  const total = products.reduce((sum, product) => sum + priceOf(product), 0);
+  const update = (changes) => setChoices({ ...choices, ...changes });
 
   return (
-    <section className="gl-flow gl-columns gl-routine">
+    <div className="quiz-result">
       <Seo title="Kết quả Skin Quiz" />
-      <div className="gl-form">
-        <img src="/storefront/routine.webp" alt="" />
-        <p className="gl-label">Kết quả Skin Quiz</p>
-        <h1 className="store-heading">{SKIN_LABEL[result.skinType]}</h1>
-        {!!result.concerns.length && <p>{result.concerns.map((c) => CONCERN_LABEL[c]).join(' · ')}</p>}
+      <SkinProfile {...{ result, questions, answers, edit, reset }} />
+      <section className="quiz-routine">
         <div className="gl-row">
-          <Link className="store-text-link" to={'/san-pham?skin=' + result.skinType}>Xem thêm sản phẩm ↗</Link>
-          <button className="store-text-link" onClick={reset}>Làm lại</button>
+          <h2 className="store-heading">Routine của bạn</h2>
+          <select aria-label="Số bước chăm sóc" value={simple ? 'simple' : 'full'}
+            onChange={(event) => update({ simple: event.target.value === 'simple' })}>
+            <option value="full">Đầy đủ</option>
+            <option value="simple">Tối giản</option>
+          </select>
         </div>
-      </div>
-      <div className="gl-box">
-        <h2>Routine gợi ý</h2>
-        <div className="quiz-switch">
-          <button aria-pressed={day} onClick={() => setDay(true)}>Buổi sáng</button>
-          <button aria-pressed={!day} onClick={() => setDay(false)}>Buổi tối</button>
+        <div className="quiz-switch" role="group" aria-label="Thời điểm chăm sóc">
+          <button aria-pressed={day} onClick={() => update({ day: true })}><span aria-hidden="true">☼</span> Buổi sáng</button>
+          <button aria-pressed={!day} onClick={() => update({ day: false })}><span aria-hidden="true">☾</span> Buổi tối</button>
         </div>
-        {routine.isPending && <p role="status">Đang tìm sản phẩm…</p>}
-        {routine.isError && <button className="store-text-link" onClick={() => routine.refetch()}>Tải lại gợi ý</button>}
-        {routine.isSuccess && products.length === 0 && <p>Chưa có sản phẩm phù hợp.</p>}
-        {products.map((product) => (
-          <Link className="gl-line" key={product.id} to={'/san-pham/' + product.slug}>
-            <img src={productImage(product).url} alt="" />
-            <span><small>{steps.find(([slug]) => slug === product.category.slug)?.[1]}</small>
-              <strong>{product.name}</strong></span>
-            {vnd(product.salePrice ?? product.price)}
-          </Link>
-        ))}
-        {products.length > 0 && <Button primary className="w-full mt-5" onClick={() => addExtras(products, 'quiz')}>
-          Thêm cả bộ · {vnd(total)}
-        </Button>}
-      </div>
-    </section>
+        <p className="gl-note">{day
+          ? answers.q7 === 'a' ? 'Bạn đã dùng kem chống nắng hằng ngày. Bỏ chọn món này nếu bạn vẫn còn ở nhà.'
+            : 'Bạn chưa dùng kem chống nắng mỗi ngày. GlowLab gợi ý thêm bước này vào cuối buổi sáng.'
+          : 'Buổi tối bỏ qua bước chống nắng. Đổi món ở bước dùng chung sẽ cập nhật cả hai buổi.'}</p>
+        {routine.isPending && <p role="status">Đang tìm sản phẩm theo câu trả lời của bạn…</p>}
+        {routine.isError && <p role="alert">Chưa tải được gợi ý. <button className="store-text-link" onClick={() => routine.refetch()}>Thử lại</button></p>}
+        {steps.length > 0 && <>
+          <ol key={String(day) + simple} className="quiz-list">
+            {steps.map((step, index) => (
+              <RoutineItem key={step.slug} {...{ step, index, result }}
+                choose={(id) => update({ selected: { ...selected, [step.slug]: id }, excluded: excluded.filter((slug) => slug !== step.slug) })}
+                toggle={() => update({ excluded: step.included ? [...excluded, step.slug] : excluded.filter((slug) => slug !== step.slug) })} />
+            ))}
+          </ol>
+          <div className="quiz-buy">
+            <div className="gl-row" role="status"><span>Đã chọn {products.length} sản phẩm</span><strong>{vnd(total)}</strong></div>
+            <Button primary disabled={!products.length} onClick={() => addExtras(products, 'quiz')}>
+              {products.length ? 'Thêm vào giỏ' : 'Chưa chọn sản phẩm'}
+            </Button>
+          </div>
+        </>}
+      </section>
+    </div>
   );
 }

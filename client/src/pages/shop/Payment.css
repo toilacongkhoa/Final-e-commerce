@@ -1,0 +1,17 @@
+.payment-page .gl-form { align-self: center; }
+.payment-amount, .order-progress { background: var(--panel); border-radius: var(--radius); padding: clamp(18px, 2vw, 32px); }
+.payment-amount { display: grid; gap: 6px; }
+.payment-amount strong { font-size: clamp(28px, 3vw, 46px); letter-spacing: -.04em; font-weight: 500; }
+.order-progress ol { margin-block: 20px; }
+.order-progress li { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-left: 24px; color: var(--muted); }
+.order-progress li:not(:last-child) { padding-bottom: 18px; }
+.order-progress li::before { content: ''; position: absolute; top: .38em; left: 0; width: 11px; height: 11px; border: 1px solid #93998e; border-radius: 50%; }
+.order-progress li:not(:last-child)::after { content: ''; position: absolute; top: calc(.38em + 11px); bottom: -.38em; left: 5px; width: 1px; background: #b7bcaf; }
+.order-progress li[data-done=true] { color: var(--ink); }
+.order-progress li[data-done=true]::before { background: var(--color-brand-600); border-color: transparent; }
+.order-progress li[aria-current=step] span { font-weight: 600; }
+.order-progress li.order-cancelled { color: #9c4537; }
+.order-progress li.order-cancelled::before { background: currentColor; border-color: transparent; }
+.progress-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.progress-actions .store-button { background: white; border-color: var(--line); padding: 9px 16px; }
+@media print { .progress-actions { display: none; } }

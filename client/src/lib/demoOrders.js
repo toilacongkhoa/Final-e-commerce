@@ -26,3 +26,24 @@ export function recordOrder(user, details) {
   sessionStorage.setItem(key(user), JSON.stringify([order, ...readOrders(user)].slice(0, 30)));
   return order;
 }
+
+export const stages = ['Đã nhận đơn', 'Đang chuẩn bị', 'Đang giao', 'Đã giao'];
+
+export function orderStatus(order) {
+  return order.cancelled ? 'Đã hủy' : stages[order.step ?? 0];
+}
+
+export function updateProgress(user, ref, cancel) {
+  const orders = readOrders(user);
+  const order = orders.find((item) => item.ref === ref);
+  if (!order || order.cancelled || (order.step ?? 0) >= stages.length - 1) return;
+  if (cancel) {
+    if ((order.step ?? 0) > 1) return;
+    order.cancelled = Date.now();
+  } else {
+    order.step = (order.step ?? 0) + 1;
+    order.times = [...(order.times ?? [order.date]), Date.now()];
+  }
+  sessionStorage.setItem(key(user), JSON.stringify(orders));
+  return order;
+}

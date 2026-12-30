@@ -61,6 +61,7 @@
   position: absolute;
   width: 100%;
   max-height: calc(100dvh - 100px);
+  overscroll-behavior: contain;
   overflow: auto;
   box-shadow: 0 18px 35px #2d312712;
   clip-path: inset(0 0 -45px);
@@ -73,7 +74,10 @@
 }
 .store-chevron { transition: transform .35s; }
 .store-menu-categories a { color: var(--muted); transition: color .25s; }
-.store-menu-categories a[data-preview="true"] { text-decoration: underline; text-underline-offset: 5px; color: var(--ink); }
+@media (min-width: 801px) {
+  .store-menu-categories a[data-preview="true"] { text-decoration: underline; text-underline-offset: 5px; color: var(--ink); }
+}
+.store-menu-categories a.active { text-decoration: underline; text-underline-offset: 5px; color: var(--ink); }
 .store-menu-photo { overflow: hidden; }
 .store-menu-preview {
   display: grid;
@@ -130,6 +134,15 @@
 }
 .collection .store-header .store-logo { font-size: clamp(30px, 3vw, 60px); }
 
+@media (min-width: 801px) and (max-width: 1100px) {
+  .store-mega-menu { grid-template-columns: 240px minmax(0, 1fr) 160px; }
+  .store-menu-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .store-menu-preview a:nth-child(n+4) { display: none; }
+}
+@media (min-width: 801px) and (max-width: 920px) {
+  .store-menu-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .store-menu-preview a:nth-child(n+3) { display: none; }
+}
 @media (max-width: 1050px) {
   .store-search-label { display: none; }
   .store-search-icon { margin-right: 5px; }
@@ -142,8 +155,12 @@
   .store-tools { gap: 16px; }
   .store-menu-desktop, .store-nav-quiz, .store-account-link, .store-menu-photo, .store-cart-word { display: none; }
   .store-menu-mobile { display: inline; }
-  .store-mega-menu { grid-template-columns: 1fr; gap: 22px; }
-  .store-menu-aside { border-top: 1px solid var(--line); padding-top: 18px; }
+  .store-mega-menu { grid-template-columns: 1fr; gap: 16px; padding-block: 18px; }
+  .store-menu-categories { margin-top: 12px; row-gap: 0; }
+  .store-menu-categories a, .store-menu-aside > * { display: block; padding-block: 9px; }
+  .store-menu-aside { row-gap: 0; }
+  .collection .store-header-panel { max-height: calc(100dvh - 120px); }
+  .store-menu-aside { border-top: 1px solid var(--line); padding-top: 10px; }
 }
 
 @media (max-width: 600px) {

@@ -22,7 +22,7 @@ function CartHeader({ count, total, onNavigate }) {
       <Heading aria-live="polite">
         {!onNavigate && count > 0 ? 'Giỏ hàng · ' + title : title}
       </Heading>
-      <div className="cart-shipping" data-unlocked={unlocked}>
+      {count > 0 && <div className="cart-shipping" data-unlocked={unlocked}>
         <div className="store-shipping-progress" aria-hidden="true">
           <span style={{ transform: `scaleX(${Math.min(1, total / freeShipping)})` }} />
         </div>
@@ -30,8 +30,23 @@ function CartHeader({ count, total, onNavigate }) {
           {unlocked ? 'Bạn đã được miễn phí vận chuyển' :
             <>Thêm <strong>{vnd(freeShipping - total)}</strong> để được miễn phí vận chuyển</>}
         </p>
-      </div>
+      </div>}
     </header>
+  );
+}
+
+function EmptyCartLinks({ onNavigate }) {
+  return (
+    <nav className="cart-discover" aria-label="Khám phá danh mục">
+      <Link to="/danh-muc/cham-soc-da-mat" onClick={onNavigate}>
+        <img src="/storefront/edit-serum.webp" loading="lazy" alt="" />
+        <span>Chăm sóc da ↗</span>
+      </Link>
+      <Link to="/danh-muc/trang-diem" onClick={onNavigate}>
+        <img src="/storefront/edit-makeup.webp" loading="lazy" alt="" />
+        <span>Trang điểm ↗</span>
+      </Link>
+    </nav>
   );
 }
 
@@ -61,22 +76,25 @@ export default function CartContents({ onNavigate, notice }) {
   }
 
   return (
-    <div className="cart-shell">
+    <div className="cart-shell" data-empty={!count}>
       <CartHeader count={count} total={total} onNavigate={onNavigate} />
       {notice?.items === items && <p className="cart-notice" role="status">{notice.message}</p>}
       <div ref={scroll} className="cart-scroll">
         <ul className="cart-lines" aria-label="Sản phẩm trong giỏ">
           {lines}
         </ul>
+        {!count && <EmptyCartLinks onNavigate={onNavigate} />}
         <CartSuggestion items={items} onNavigate={onNavigate} />
       </div>
       <footer className="cart-summary">
-        <div className="cart-subtotal" aria-live="polite">
-          <span>Tạm tính {onNavigate && <Link to="/gio-hang" onClick={onNavigate}>Xem giỏ hàng ↗</Link>}</span>
-          <strong key={total} className="cart-tick">{vnd(total)}</strong>
-        </div>
-        <p>Phí vận chuyển và ưu đãi được tính khi thanh toán.</p>
-        {count > 0 && <GiftBag />}
+        {count > 0 && <>
+          <div className="cart-subtotal" aria-live="polite">
+            <span>Tạm tính {onNavigate && <Link to="/gio-hang" onClick={onNavigate}>Xem giỏ hàng ↗</Link>}</span>
+            <strong key={total} className="cart-tick">{vnd(total)}</strong>
+          </div>
+          <p>Phí vận chuyển và ưu đãi được tính khi thanh toán.</p>
+          <GiftBag />
+        </>}
         <Button className="cart-checkout" to={count ? '/thanh-toan' : '/san-pham'} onClick={onNavigate}>
           {count ? 'Thanh toán' : 'Tiếp tục mua sắm'}
         </Button>

@@ -1,63 +1,77 @@
-// Chủ sở hữu: SV3. Danh sách 8 biểu đồ: docs/final/THIET_KE_HE_THONG.md mục 8.
-// Mọi biểu đồ đọc chung bộ lọc từ useFilters; click phần tử gọi setFilter để cross-filter.
-import { useQuery } from '@tanstack/react-query';
-import ReactECharts from 'echarts-for-react';
+import { useQuery, useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../lib/api';
 import { vnd } from '../../../lib/format';
-import { useFilters } from './filters';
+import Seo from '../../../components/Seo';
+import { channels, period, reportParams, seedRange, useFilters } from './filters';
+import Reports from './Reports';
+import './Dashboard.css';
 
-const fetcher = (path, filters) => api.get(`/analytics/${path}`, { params: filters }).then((r) => r.data);
+const percent = (value) => value.toLocaleString('vi-VN', { style: 'percent', minimumFractionDigits: 2 });
 
-function Kpi({ label, value }) {
-  return <div className="card p-4"><p className="text-xs text-gray-500">{label}</p><p className="mt-1 text-xl font-semibold">{value}</p></div>;
-}
+const metrics = [
+  ['revenue', 'Doanh thu', vnd],
+  ['orders', 'Đơn hàng'],
+  ['aov', 'Trung bình mỗi đơn', vnd],
+  ['conversionRate', 'Tỷ lệ chuyển đổi', percent],
+  ['customers', 'Khách hàng'],
+  ['repeatRate', 'Tỷ lệ mua lại', percent],
+];
 
 export default function Dashboard() {
-  const { filters, setFilter } = useFilters();
-  const kpi = useQuery({ queryKey: ['kpi', filters], queryFn: () => fetcher('kpi', filters) });
-
-  // Biểu đồ mẫu: thay bằng dữ liệu /analytics/sunburst khi API xong
-  const sunburstDemo = {
-    tooltip: {},
-    series: [{
-      type: 'sunburst', radius: [0, '90%'],
-      data: [
-        { name: 'Da dầu', children: [{ name: 'Mụn', value: 40 }, { name: 'Lỗ chân lông', value: 20 }] },
-        { name: 'Da khô', children: [{ name: 'Thiếu nước', value: 30 }, { name: 'Lão hóa', value: 15 }] },
-      ],
-    }],
-  };
-
+  const { filters, update, reset } = useFilters();
+  const { from, to, channel } = filters;
+  const valid = Boolean(from && to && from <= to);
+  const client = useQueryClient();
+  const fetching = useIsFetching({ queryKey: ['dashboard', filters] });
+  const refresh = () => client.invalidateQueries({ queryKey: ['dashboard', filters] });
+  const kpi = useQuery({
+    queryKey: ['dashboard', filters, 'kpi'],
+    queryFn: ({ signal }) => api.get('/analytics/kpi', { params: reportParams(filters), signal }).then((r) => r.data),
+    enabled: valid,
+  });
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3">
-        <h1 className="mr-auto text-2xl font-semibold">Dashboard</h1>
-        <label className="text-sm">Từ <input type="date" className="input w-auto" value={filters.from} onChange={(e) => setFilter('from', e.target.value)} /></label>
-        <label className="text-sm">Đến <input type="date" className="input w-auto" value={filters.to} onChange={(e) => setFilter('to', e.target.value)} /></label>
-        <select className="input w-auto" value={filters.channel ?? ''} onChange={(e) => setFilter('channel', e.target.value || undefined)} aria-label="Kênh">
-          <option value="">Mọi kênh</option>
-          {['google', 'facebook', 'tiktok', 'email', 'direct'].map((c) => <option key={c}>{c}</option>)}
-        </select>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-        <Kpi label="Doanh thu" value={kpi.data ? vnd(kpi.data.revenue) : '...'} />
-        <Kpi label="Số đơn" value={kpi.data?.orders ?? '...'} />
-        <Kpi label="AOV" value={kpi.data ? vnd(kpi.data.aov) : '...'} />
-        <Kpi label="Tỷ lệ chuyển đổi" value={kpi.data ? `${(kpi.data.conversionRate * 100).toFixed(2)}%` : '...'} />
-        <Kpi label="Khách hàng" value={kpi.data?.customers ?? '...'} />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="card p-4">
-          <h2 className="mb-2 font-medium">Doanh thu theo loại da → vấn đề da (mẫu)</h2>
-          <ReactECharts option={sunburstDemo} style={{ height: 320 }}
-            onEvents={{ click: (e) => setFilter('skinLabel', e.name) }} />
-        </div>
-        <div className="card flex items-center justify-center p-4 text-sm text-gray-500">
-          TODO(SV3): xu hướng doanh thu, phễu, ROI KOL, cohort, traffic, giám sát an toàn
+    <section className="admin-grid admin-dashboard">
+      <Seo title="Tổng quan · Quản trị" />
+      <header>
+        <h1>Tổng quan</h1>
+        <button className="admin-primary" disabled={!valid || Boolean(fetching)} onClick={refresh}>
+          {fetching ? 'Đang tải…' : '↻ Làm mới'}
+        </button>
+      </header>
+      <div className="admin-tools report-filters">
+        <label>Từ ngày<input type="date" value={from} onChange={(e) => update({ from: e.target.value })} /></label>
+        <label>Đến ngày<input type="date" value={to} onChange={(e) => update({ to: e.target.value })} /></label>
+        <label>Kênh bán<select value={channel} onChange={(e) => update({ channel: e.target.value })}>
+          <option value="">Tất cả kênh</option>
+          {Object.entries(channels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></label>
+        <div className="report-presets">
+          {[7, 30].map((days) => {
+            const range = period(days);
+            return <button key={days} aria-pressed={from === range.from && to === range.to}
+              onClick={() => update(range)}>{days} ngày</button>;
+          })}
+          <button aria-pressed={from === seedRange.from && to === seedRange.to}
+            onClick={() => update(seedRange)}>Kỳ mẫu</button>
+          <button onClick={reset}>Đặt lại</button>
         </div>
       </div>
-    </div>
+      {!valid ? <p role="alert">Chọn đủ hai ngày và đặt ngày bắt đầu trước hoặc bằng ngày kết thúc.</p> :
+        kpi.isError ? <p role="alert">Chưa tải được chỉ số. <button onClick={() => kpi.refetch()}>Thử lại</button></p> :
+        <dl className="admin-metrics" aria-live="polite">
+          {metrics.map(([key, name, format]) => {
+            const value = kpi.data?.[key];
+            return <div key={key}><dt>{name}</dt>
+              <dd>{Number.isFinite(value) ? (format ? format(value) : value.toLocaleString('vi-VN')) : '—'}</dd>
+            </div>;
+          })}
+        </dl>}
+      {valid && <>
+        {kpi.data && <p className="report-note">Giờ Việt Nam · Đơn đã thanh toán, đang giao hoặc hoàn tất.
+          {' '}Chuyển đổi tính trên {kpi.data.sessions.toLocaleString('vi-VN')} phiên truy cập{channel && ' từ ' + channels[channel]}.
+          {' '}Mua lại tính theo khách có ít nhất hai đơn trong kỳ.</p>}
+        <Reports filters={filters} />
+      </>}
+    </section>
   );
 }

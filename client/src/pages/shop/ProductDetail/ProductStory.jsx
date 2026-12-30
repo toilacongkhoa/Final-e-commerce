@@ -67,7 +67,7 @@ export default function ProductStory({ product, photos }) {
           </dl>
         </div>
         <div className="detail-photo">
-          <img className="store-zoom" loading="lazy" src={image.url} alt={image.alt ?? product.name} />
+          <img loading="lazy" src={image.url} alt={image.alt ?? product.name} />
         </div>
       </section>
       {product.category.parent?.slug === 'cham-soc-da-mat' && <RoutineVideo />}
