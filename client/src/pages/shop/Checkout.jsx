@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import useShopDraft from '../../hooks/useShopDraft';
 import { cartTotal, useCart } from '../../store/cart';
 import { useAuth } from '../../store/auth';
 import { getUtm, track } from '../../lib/tracker';
@@ -11,8 +12,11 @@ import Modal from '../../components/ui/Modal';
 import Field from '../../components/ui/Field';
 import OrderSummary from './OrderSummary';
 
-function Voucher({ subtotal, code, onApply }) {
-  const [draft, setDraft] = useState(() => campaigns.find(([slug]) => slug === getUtm().utmCampaign)?.[2] ?? '');
+function Voucher({ subtotal, code, onApply, voucher }) {
+  const [draft, setDraft] = useState(() => {
+    const campaign = getUtm().utmCampaign;
+    return voucher || campaigns.find(([slug]) => slug === campaign)?.[2] || '';
+  });
   const [error, setError] = useState('');
   function apply(e) {
     e.preventDefault();
@@ -31,10 +35,11 @@ function Voucher({ subtotal, code, onApply }) {
         <form onSubmit={apply}>
           <div className="gl-row">
             <input className="store-field" aria-label="Mã ưu đãi" placeholder="Mã ưu đãi" maxLength="32" required
-              value={draft} onChange={(e) => { setError(''); setDraft(e.target.value); }} />
+              value={draft} onChange={(e) => { setError(''); setDraft(e.target.value); if (voucher) onApply(''); }} />
             <Button type="submit">Áp dụng</Button>
           </div>
-          {error ? <small role="alert">{error}</small> :
+          {error ? <small role="alert">{error}</small> : voucher ?
+            <small role="status">Đơn dưới 300.000 ₫ nên mã {voucher} tạm thời chưa được áp dụng.</small> :
             <small>Dùng LINH10 để giảm 10% cho đơn từ 300.000 ₫, tối đa 100.000 ₫.</small>}
         </form>
       )}
@@ -49,8 +54,10 @@ export default function Checkout() {
   const navigate = useNavigate();
   const confirm = useRef(null);
   const [recipient, setRecipient] = useState(null);
-  const [voucher, setVoucher] = useState('');
-  const [method, setMethod] = useState('COD');
+  const { drafts } = useOutletContext();
+  const [shipping, setShipping] = useShopDraft('shipping', {});
+  const [voucher, setVoucher] = useShopDraft('voucher', '');
+  const [method, setMethod] = useShopDraft('method', 'COD');
   const order = { items, giftBag, method, ...demoTotals(subtotal, voucher) };
 
   useEffect(() => {
@@ -66,6 +73,9 @@ export default function Checkout() {
   function complete() {
     const saved = recordOrder(user, order);
     confirm.current.close();
+    delete drafts.shipping;
+    delete drafts.method;
+    delete drafts.voucher;
     clear();
     navigate('/thanh-toan/ket-qua?ma=' + saved.ref, { replace: true });
   }
@@ -84,27 +94,33 @@ export default function Checkout() {
       <div className="gl-row gl-title"><h1 className="store-heading">Thanh toán</h1>
         <Link className="store-text-link" to="/gio-hang">← Giỏ hàng</Link></div>
       <div className="gl-columns">
-        <form id="shipping" className="gl-form" onSubmit={review}>
+        <form id="shipping" className="gl-form" onSubmit={review}
+          onChange={(event) => setShipping(Object.fromEntries(new FormData(event.currentTarget)))}>
           <div className="gl-row"><h2>Liên hệ</h2>
             {!user && <Link className="store-text-link" state={{ checkout: true }} to="/dang-nhap">Đăng nhập</Link>}
           </div>
           <p className="gl-note">Đặt thử với thông tin mẫu. GlowLab không gửi đơn hoặc thu tiền.</p>
-          <Field name="email" label="Email" type="email" autoComplete="email" defaultValue={user?.email} placeholder="ban@example.com" />
+          <Field name="email" label="Email" type="email" autoComplete="email" defaultValue={shipping.email ?? user?.email} placeholder="ban@example.com" />
           <h2>Giao hàng</h2>
           <div className="gl-two">
-            <Field name="name" label="Họ và tên" autoComplete="name" defaultValue={user?.fullName} minLength={2} pattern=".*\S.*" />
-            <Field name="phone" label="Số điện thoại" type="tel" inputMode="tel" autoComplete="tel" pattern="0[0-9]{9}" title="10 chữ số, bắt đầu bằng 0" />
+            <Field name="name" label="Họ và tên" autoComplete="name" defaultValue={shipping.name ?? user?.fullName} minLength={2} pattern=".*\S.*" />
+            <Field name="phone" defaultValue={shipping.phone} label="Số điện thoại" type="tel" inputMode="tel" autoComplete="tel" placeholder="09xx xxx xxx"
+              onInput={(e) => {
+                const input = e.currentTarget;
+                input.value = input.value.replace(/[\s.-]/g, '').replace(/^\+84/, '0');
+              }}
+              pattern="0[0-9]{9}" title="10 chữ số, bắt đầu bằng 0" />
           </div>
-          <Field name="address" label="Số nhà, tên đường" autoComplete="address-line1" minLength={3} pattern=".*\S.*" />
+          <Field name="address" defaultValue={shipping.address} label="Số nhà, tên đường" autoComplete="address-line1" minLength={3} pattern=".*\S.*" />
           <div className="gl-two">
-            <Field name="ward" label="Phường / Xã" autoComplete="address-level2" pattern=".*\S.*" />
-            <Field name="city" label="Tỉnh / Thành phố" autoComplete="address-level1" pattern=".*\S.*" />
+            <Field name="ward" defaultValue={shipping.ward} label="Phường / Xã" autoComplete="address-level2" pattern=".*\S.*" />
+            <Field name="city" defaultValue={shipping.city} label="Tỉnh / Thành phố" autoComplete="address-level1" pattern=".*\S.*" />
           </div>
           <h2>Phương thức thanh toán</h2>
           <div className="gl-payments">
             {['COD', 'VNPay'].map((id) => (
               <label key={id}>
-                <input name="payment" type="radio" checked={method === id} onChange={() => setMethod(id)} />
+                <input name="payment" value={id} type="radio" checked={method === id} onChange={() => setMethod(id)} />
                 {id === 'COD' ? 'Thanh toán khi nhận hàng' : 'Thanh toán trực tuyến'}
                 <strong>{id}</strong>
               </label>
@@ -113,7 +129,7 @@ export default function Checkout() {
         </form>
         <div className="gl-review">
           <OrderSummary order={order} editable>
-            <Voucher subtotal={subtotal} code={order.code} onApply={setVoucher} />
+            <Voucher subtotal={subtotal} code={order.code} voucher={voucher} onApply={setVoucher} />
           </OrderSummary>
           <Button primary type="submit" form="shipping">Xem lại đơn · {vnd(order.total)}</Button>
         </div>

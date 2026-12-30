@@ -50,6 +50,7 @@ export default function ProductCard({ product, collection = false }) {
       )}
       <Button className="store-buy" disabled={!available} aria-expanded={open} tabIndex={open ? -1 : 0}
         aria-label={available ? `Mua nhanh ${product.name}, ${price}` : 'Hết hàng'} onClick={showOptions}>
+        <span className="store-buy-name">{product.name}</span>
         {available ? 'Mua nhanh' : 'Hết hàng'} · {price}
       </Button>
       {visited && <QuickBuy product={product} group={shades} open={open} close={close} trigger={trigger} />}

@@ -31,6 +31,7 @@
 .gl-form [role="alert"], .gl-box [role="alert"] { color: #973f2f; }
 .gl-field { display: grid; gap: 6px; color: var(--ink); font-size: 14px; }
 .gl-field :is(input, select), .gl-voucher input {
+  scroll-margin-block: 110px 30px;
   min-width: 0;
   width: 100%;
   font-size: 16px;

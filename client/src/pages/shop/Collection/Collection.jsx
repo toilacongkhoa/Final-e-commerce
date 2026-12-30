@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import ProductFilter from '../../../components/product/ProductFilter';
 import ProductGrid from '../../../components/product/ProductGrid';
 import Button from '../../../components/ui/Button';
@@ -17,8 +16,8 @@ const promotions = [
 ];
 
 export default function Collection() {
-  const [compact, setCompact] = useState(true);
-  const { filters, updateFilter } = useProductFilters();
+  const { compact, setCompact } = useOutletContext();
+  const { filters, updateFilter, clearFilters } = useProductFilters();
   const { category, q, skin, concern, page } = filters;
   const { data, isPending, isError, refetch } = useProducts(filters);
   const categoryName = [...SHOP_GROUPS, ...SHOP_CATEGORIES].find(({ slug }) => slug === category)?.name;
@@ -32,7 +31,7 @@ export default function Collection() {
       <Seo title={title} />
       <CollectionBanner title={title} category={category} />
       <ProductFilter
-        filters={filters} updateFilter={updateFilter} total={data?.total}
+        filters={filters} updateFilter={updateFilter} clearFilters={clearFilters} total={data?.total}
         compact={compact} setCompact={setCompact}
       />
       {isPending && <p className="store-status" role="status">Đang tải sản phẩm…</p>}
@@ -42,8 +41,10 @@ export default function Collection() {
         </p>
       )}
       {data?.items.length === 0 && (
-        <p className="store-status">
-          Không tìm thấy sản phẩm phù hợp. <Link className="store-text-link" to={category ? `/danh-muc/${category}` : '/san-pham'}>Xóa bộ lọc</Link>
+        <p className="store-status" role="status">
+          Không tìm thấy sản phẩm phù hợp.{' '}
+          {skin || concern ? <button className="store-text-link" onClick={clearFilters}>Xóa bộ lọc</button> :
+            <Link className="store-text-link" to="/san-pham">Xem tất cả sản phẩm</Link>}
         </p>
       )}
       {data?.items.length > 0 && (

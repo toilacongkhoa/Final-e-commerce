@@ -35,23 +35,38 @@ function CartHeader({ count, total, onNavigate }) {
   );
 }
 
-export default function CartContents({ onNavigate }) {
+export default function CartContents({ onNavigate, notice }) {
   const items = useCart((state) => state.items);
+  const removed = useCart((state) => state.removed);
+  const undoRemove = useCart((state) => state.undoRemove);
   const count = useCart(cartCount);
   const total = useCart(cartTotal);
   const scroll = useRef(null);
 
+  // Giữ nguyên vị trí khi dòng sản phẩm đổi thành nút Hoàn tác và ngược lại.
+  const firstLineId = removed?.index === 0 ? removed.item.id : items[0]?.id;
   useLayoutEffect(() => {
     scroll.current.scrollTop = 0;
     if (onNavigate) scroll.current.parentElement.scrollTop = 0;
-  }, [items[0]?.id]);
+  }, [firstLineId]);
+
+  const lines = items.map((item) => <CartItem key={item.id} item={item} onNavigate={onNavigate} />);
+  if (removed) {
+    lines.splice(removed.index, 0, (
+      <li className="cart-removed" key="removed">
+        <span role="status">Đã xóa {removed.item.name}</span>
+        <button className="store-text-link" type="button" onClick={undoRemove}>Hoàn tác</button>
+      </li>
+    ));
+  }
 
   return (
     <div className="cart-shell">
       <CartHeader count={count} total={total} onNavigate={onNavigate} />
+      {notice?.items === items && <p className="cart-notice" role="status">{notice.message}</p>}
       <div ref={scroll} className="cart-scroll">
         <ul className="cart-lines" aria-label="Sản phẩm trong giỏ">
-          {items.map((item) => <CartItem key={item.id} item={item} onNavigate={onNavigate} />)}
+          {lines}
         </ul>
         <CartSuggestion items={items} onNavigate={onNavigate} />
       </div>
@@ -61,7 +76,7 @@ export default function CartContents({ onNavigate }) {
           <strong key={total} className="cart-tick">{vnd(total)}</strong>
         </div>
         <p>Phí vận chuyển và ưu đãi được tính khi thanh toán.</p>
-        <GiftBag />
+        {count > 0 && <GiftBag />}
         <Button className="cart-checkout" to={count ? '/thanh-toan' : '/san-pham'} onClick={onNavigate}>
           {count ? 'Thanh toán' : 'Tiếp tục mua sắm'}
         </Button>

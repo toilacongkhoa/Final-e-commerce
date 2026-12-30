@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getProducts, getProduct } from '../../services/product.service';
@@ -23,9 +22,8 @@ async function matchStep(category, { skinType, sensitive, concerns }) {
   }
 }
 
-export default function Routine({ result, reset }) {
+export default function Routine({ result, reset, day, setDay }) {
   const { addExtras } = useOutletContext();
-  const [day, setDay] = useState(true);
   const routine = useQuery({
     queryKey: ['routine', result.id],
     queryFn: () => Promise.all(steps.map(([category]) => matchStep(category, result))),

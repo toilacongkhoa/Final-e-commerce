@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import useShopDraft from '../../hooks/useShopDraft';
 import { Link } from 'react-router-dom';
 import { productImage, SHOP_CATEGORIES } from '../../lib/catalog';
 import { SKIN_LABEL, vnd } from '../../lib/format';
@@ -23,8 +24,8 @@ async function suggest(text) {
 }
 
 export default function Advice() {
-  const [question, setQuestion] = useState('');
-  const [messages, setMessages] = useState([]);
+  const [question, setQuestion] = useShopDraft('question', '');
+  const [messages, setMessages] = useShopDraft('messages', []);
   const [pending, setPending] = useState(false);
   const history = useRef(null);
 
@@ -54,7 +55,11 @@ export default function Advice() {
       <div className="gl-visual"><img src="/storefront/edit-glow.webp" alt="" /></div>
       <div className="gl-pane">
         <div className="gl-form">
-          <p className="gl-label">GlowLab · Tìm theo từ khóa</p>
+          <div className="gl-row">
+            <p className="gl-label">GlowLab · Tìm theo từ khóa</p>
+            {messages.length > 0 && <button className="store-text-link" disabled={pending}
+              onClick={() => { setMessages([]); setQuestion(''); }}>Xóa trò chuyện</button>}
+          </div>
           <h1 className="store-heading">Bạn cần tìm gì?</h1>
           <div className="gl-chat" role="log" ref={history}>
             <p>Nhập tên sản phẩm, loại da hoặc điều bạn quan tâm. Nếu chưa biết loại da, bạn có thể <Link to="/skin-quiz" className="store-text-link">làm Skin Quiz</Link>.</p>

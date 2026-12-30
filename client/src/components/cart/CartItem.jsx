@@ -21,9 +21,11 @@ export default function CartItem({ item, onNavigate }) {
         <Link to={href} onClick={onNavigate}>{item.name}</Link>
         <p>{[item.brand, shade?.name].filter(Boolean).join(' · ')}</p>
         <div className="store-quantity">
-          <button type="button" aria-label={`Giảm số lượng ${item.name}`}
+          <button type="button" aria-label={item.qty === 1 ? `Bỏ ${item.name} khỏi giỏ` : `Giảm số lượng ${item.name}`}
             onClick={() => item.qty === 1 ? remove(item.id) : setQty(item.id, item.qty - 1)}>−</button>
           <input type="number" min="1" max={item.stock} inputMode="numeric" aria-label={`Số lượng ${item.name}`}
+            onFocus={(event) => event.currentTarget.select()}
+            onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
             value={editing ? '' : item.qty} onBlur={() => setEditing(false)}
             onChange={(event) => {
               setEditing(event.target.value === '');
@@ -32,7 +34,7 @@ export default function CartItem({ item, onNavigate }) {
           <button type="button" disabled={atLimit} aria-label={`Tăng số lượng ${item.name}`}
             onClick={() => setQty(item.id, item.qty + 1)}>+</button>
         </div>
-        {atLimit && <small>Đã đạt số lượng tối đa</small>}
+        {atLimit && <small role="status">Tối đa {item.stock} sản phẩm</small>}
       </div>
       <div className="store-cart-cost">
         <strong className="cart-tick" key={item.qty}>{vnd(item.price * item.qty)}</strong>

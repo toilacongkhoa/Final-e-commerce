@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import useShopDraft from '../../hooks/useShopDraft';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, errorMessage } from '../../lib/api';
 import { getSessionId, track } from '../../lib/tracker';
@@ -12,11 +12,15 @@ const photos = ['cleanser', 'glow', 'serum', 'makeup', 'moisturizer', 'toner', '
 
 export default function SkinQuiz() {
   const quiz = useQuery({ queryKey: ['quiz'], queryFn: () => api.get('/quiz/questions').then((r) => r.data) });
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState({ concerns: [] });
+  const [step, setStep] = useShopDraft('quizStep', 0);
+  const [answers, setAnswers] = useShopDraft('quizAnswers', { concerns: [] });
+  const [result, setResult] = useShopDraft('quizResult', null);
+  const [day, setDay] = useShopDraft('quizDay', true);
   const submit = useMutation({
     mutationFn: () => api.post('/quiz/submit', { sessionId: getSessionId(), answers }).then((r) => r.data),
-    onSuccess: ({ skinType, concerns }) => {
+    onSuccess: (data) => {
+      const { skinType, concerns } = data;
+      setResult(data);
       track('quiz_complete', { skin_type: skinType, concerns });
       useAuth.setState(({ user }) => ({ user: user && { ...user, skinType } }));
       window.scrollTo(0, 0);
@@ -26,13 +30,15 @@ export default function SkinQuiz() {
   function reset() {
     setStep(0);
     setAnswers({ concerns: [] });
+    setResult(null);
+    setDay(true);
     submit.reset();
     window.scrollTo(0, 0);
   }
 
+  if (result) return <Routine result={result} reset={reset} day={day} setDay={setDay} />;
   if (quiz.isError) return <p className="store-status">Chưa tải được câu hỏi. <button className="store-text-link" onClick={() => quiz.refetch()}>Thử lại</button></p>;
   if (quiz.isPending) return <p className="store-status">Đang tải câu hỏi…</p>;
-  if (submit.data) return <Routine result={submit.data} reset={reset} />;
   const q = quiz.data[step];
   const last = step === quiz.data.length - 1;
   function choose(id) {

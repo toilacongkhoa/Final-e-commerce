@@ -16,7 +16,16 @@ export default function QuickBuy({ product, group, open, close, trigger }) {
 
   useEffect(() => {
     if (!open) return;
-    panel.current.querySelector('button').focus({ preventScroll: true });
+    const box = panel.current;
+    box.scrollTop = 0;
+    box.querySelector('button').focus({ preventScroll: true });
+    // Dùng đáy thẻ vì bảng đang trượt vào, chưa ở vị trí cuối.
+    const bottom = box.parentElement.getBoundingClientRect().bottom;
+    const top = bottom - box.offsetHeight;
+    const header = document.querySelector('.store-header');
+    const safeTop = (header?.offsetHeight ?? 0) + 12;
+    if (bottom > window.innerHeight - 12) window.scrollBy(0, bottom - window.innerHeight + 12);
+    else if (top < safeTop) window.scrollBy(0, top - safeTop);
     function outside(event) {
       if (!panel.current.contains(event.target) && !trigger.current.contains(event.target)) close();
     }
@@ -43,7 +52,7 @@ export default function QuickBuy({ product, group, open, close, trigger }) {
       {shade && (
         <div>
           <p>Màu <strong>{shade.name}</strong></p>
-          <div className="mt-2 flex gap-3">
+          <div className="mt-2 flex flex-wrap gap-3">
             {group.map((item) => {
               const option = item.slug === product.slug ? product : data?.items.find((p) => p.slug === item.slug);
               return (

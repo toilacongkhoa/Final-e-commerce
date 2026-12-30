@@ -124,7 +124,7 @@
   display: flex;
   flex-direction: column;
   gap: clamp(8px, 4cqw, 18px);
-  max-height: 100%;
+  max-height: min(100%, calc(100dvh - 120px));
   overflow-y: auto;
   overscroll-behavior: contain;
   font-size: clamp(13px, 4cqw, 18px);
@@ -141,12 +141,40 @@
 .store-quick-quantity button, .store-swatch { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); }
 .store-swatch[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: 2px; }
 .store-quick .store-button { padding: 10px 6px; font-size: inherit; }
+.store-buy-name { display: none; }
 .store-product-card[data-open="true"] .store-product-alt { opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
-  .store-product-card .store-buy { position: absolute; bottom: 0; inset-inline: 0; transform: translateY(165%); }
+  .store-product-card .store-buy {
+    position: absolute;
+    bottom: 0;
+    inset-inline: 0;
+    overflow: visible;
+    transform: translateY(165%);
+  }
   .store-product-card:is(:hover, :focus-within) .store-buy { transform: translateY(0); }
-  .store-product-card:hover .store-product-alt { opacity: 1; }
-  .store-product-card:hover :is(.store-product-media, .store-product-info) { opacity: 0; }
+  .store-buy-name {
+    display: block;
+    position: absolute;
+    bottom: calc(100% + 12px);
+    inset-inline: 0;
+    color: white;
+    font-size: .95em;
+    font-weight: 600;
+    text-transform: uppercase;
+    white-space: normal;
+    text-align: center;
+    text-shadow: 0 1px 5px #0009;
+    pointer-events: none;
+  }
+  .store-product-card:not(:hover, :focus-within) .store-buy-name { visibility: hidden; }
+  .store-product-alt::after {
+    content: '';
+    position: absolute;
+    inset: 40% 0 0;
+    background: linear-gradient(transparent, #10170c99 80%);
+  }
+  .store-product-card:is(:hover, :focus-within) .store-product-alt { opacity: 1; }
+  .store-product-card:is(:hover, :focus-within) :is(.store-product-media, .store-product-info) { opacity: 0; }
 }
 @media (hover: none), (pointer: coarse) {
   .collection-card .store-buy { display: none; }
@@ -154,5 +182,5 @@
 @container (max-width: 245px) {
   .store-quick img { display: none; }
   .store-quick-name { padding-right: 36px; min-height: 32px; }
-  .store-quick-close { width: 29px; height: 29px; }
+  .store-quick-close { width: 34px; height: 34px; }
 }

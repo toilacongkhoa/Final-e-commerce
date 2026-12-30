@@ -1,5 +1,5 @@
 .store-catalog-toolbar p { color: var(--muted); }
-.store-catalog-toolbar { margin: clamp(16px, 1.75vw, 32px) 0; font-size: 13px; flex-wrap: wrap; gap: 10px; }
+.store-catalog-toolbar { scroll-margin-top: calc(clamp(60px, 5vw, 96px) + 12px); margin: clamp(16px, 1.75vw, 32px) 0; font-size: 13px; flex-wrap: wrap; gap: 10px; }
 .store-catalog-filters { gap: 20px; }
 .store-catalog-filters label { display: flex; align-items: center; gap: 6px; }
 .store-catalog-filters select {
@@ -38,8 +38,8 @@
 }
 
 @media (max-width: 600px) {
-  .store-catalog-filters { width: 100%; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+  .store-catalog-filters { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .store-catalog-filters label { font-size: 0; gap: 0; }
-  .store-catalog-filters select { font-size: 12px; max-width: 30vw; }
+  .store-catalog-filters select { font-size: 12px; width: 100%; min-width: 0; height: 40px; text-overflow: ellipsis; }
   .store-catalog-toolbar { margin: 12px 0; gap: 4px; }
 }

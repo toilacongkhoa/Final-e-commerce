@@ -69,6 +69,16 @@
   flex-direction: column;
   padding-inline: var(--cart-pad);
 }
+.cart-notice, .cart-removed {
+  padding: 10px 14px;
+  background: #fffef9;
+  border-radius: var(--cart-radius);
+  font-size: .95em;
+  overflow-wrap: anywhere;
+}
+.cart-notice { margin: 0 var(--cart-pad) 12px; }
+.cart-removed { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cart-removed button { min-height: 40px; flex-shrink: 0; }
 .cart-lines { padding-inline: calc(var(--cart-pad) * .85); }
 .store-cart-item, .cart-offer {
   display: grid;

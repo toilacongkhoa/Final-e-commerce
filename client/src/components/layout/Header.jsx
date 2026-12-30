@@ -19,6 +19,7 @@ export default function Header({ isCollection, onOpenCart }) {
     setPanel(null);
     searchDialog.current.close();
     const bar = header.current;
+    bar.classList.remove('is-hidden');
     let previous = window.scrollY;
     function scroll() {
       const y = Math.max(window.scrollY, 0);
