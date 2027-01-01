@@ -1,6 +1,34 @@
 const DAY = 86400000;
 const localTime = (date) => new Date(+date + 7 * 3600000);
 const dayKey = (date) => date.toISOString().slice(0, 10);
+
+export function summarizeKpi(orders, visits, { from, to }) {
+  const duration = to - from + 1;
+  const count = Math.min(14, Math.ceil(duration / DAY));
+  const bucket = () => ({ orders: 0, revenue: 0, sessions: 0, buyers: new Map() });
+  const current = bucket(), previous = bucket();
+  const series = Array.from({ length: count }, bucket);
+  function targets(time) {
+    if (time < from) return [previous];
+    return [current, series[Math.floor((time - from) / duration * count)]];
+  }
+  for (const { atTime, userId, total } of orders) {
+    for (const row of targets(atTime)) {
+      row.revenue += Number(total);
+      row.orders++;
+      row.buyers.set(userId, (row.buyers.get(userId) ?? 0) + 1);
+    }
+  }
+  for (const { atTime } of visits) for (const row of targets(atTime)) row.sessions++;
+  function metrics({ revenue, orders, sessions, buyers }) {
+    const customers = buyers.size;
+    return { revenue, orders, sessions, customers,
+      aov: orders ? Math.round(revenue / orders) : 0,
+      conversionRate: sessions ? orders / sessions : 0,
+      repeatRate: customers ? [...buyers.values()].filter((n) => n > 1).length / customers : 0 };
+  }
+  return { ...metrics(current), previous: metrics(previous), series: series.map(metrics) };
+}
 const monthIndex = (month) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
 
 // Input rows are grouped by Vietnam calendar day. Preserve zero-sales intervals.
@@ -57,13 +85,19 @@ export function skinTree(orders) {
         for (const concern of concerns) {
           const share = Math.floor(amount / size) + (index++ < amount % size ? 1 : 0);
           const categories = add(add(roots, skin, share), concern, share);
-          add(categories, product.category.name, share);
+          const products = add(categories, product.category.name, share);
+          const category = categories.get(product.category.name);
+          category.slug = product.category.slug;
+          if (product.slug) {
+            add(products, product.slug, share);
+            products.get(product.slug).name = product.name;
+          }
         }
       }
     }
   }
   const list = (map) => [...map.values()].sort((a, b) => b.value - a.value)
-    .map(({ key, value, children }) => children.size ? { key, value, children: list(children) } : { key, value });
+    .map(({ children, ...node }) => children.size ? { ...node, children: list(children) } : node);
   return list(roots);
 }
 

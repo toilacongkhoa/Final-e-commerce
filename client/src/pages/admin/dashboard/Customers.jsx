@@ -2,25 +2,33 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SKIN_LABEL, CONCERN_LABEL, vnd } from '../../../lib/format';
 import Chart, { palette, percent } from './Chart';
-
-function branch(node, skin, color) {
-  const name = skin ? CONCERN_LABEL[node.key] : SKIN_LABEL[node.key];
-  return {
-    name: name ?? (node.key === 'unknown' ? 'Chưa phân loại' : node.key),
-    skin: skin ?? node.key, value: node.value,
-    itemStyle: { color },
-    children: node.children?.map((child) => branch(child, skin ?? node.key, color)),
-  };
-}
+import { useFilters } from './filters';
 
 function Skin({ query }) {
   const [map, setMap] = useState(false);
-  const [key, setKey] = useState('');
-  const tree = (query.data ?? []).map((node, i) => branch(node, undefined, palette[i % palette.length]));
-  const selected = tree.find((node) => node.skin === key && SKIN_LABEL[key]);
+  const { filters, update } = useFilters();
+  const tree = (query.data ?? []).map((node, i) => {
+    const skin = node.key;
+    const itemStyle = { color: palette[i % palette.length] };
+    return { name: SKIN_LABEL[skin] ?? 'Chưa phân loại', skin, value: node.value, itemStyle,
+      children: node.children.map((tag) => ({
+        name: CONCERN_LABEL[tag.key] ?? 'Chưa phân loại', skin, concern: tag.key, value: tag.value,
+        children: tag.children.map((cat) => ({
+          name: cat.key, skin, concern: tag.key, category: cat.slug, value: cat.value, products: cat.children,
+        })),
+      })),
+    };
+  });
+  const selected = tree.find((node) => node.skin === filters.skin);
+  const tag = selected?.children.find((node) => node.concern === filters.concern);
+  const category = tag?.children.find((node) => node.category === filters.category);
+  function select(data) {
+    if (!data || !SKIN_LABEL[data.skin]) return;
+    update({ skin: data.skin, concern: CONCERN_LABEL[data.concern] ? data.concern : '', category: data.category ?? '' });
+  }
   return (
     <Chart query={query} title="Doanh thu theo loại da" empty={!tree.length}
-      events={{ click: ({ data }) => setKey(data?.skin ?? '') }} option={{
+      events={{ click: ({ data }) => select(data) }} option={{
         tooltip: { formatter: ({ treePathInfo, name, value }) => {
           const path = treePathInfo?.map((item) => item.name).filter(Boolean);
           return (path?.length ? path.join(' › ') : name) + '\n' + vnd(value);
@@ -34,13 +42,16 @@ function Skin({ query }) {
       }}>
       {tree.length > 0 && <>
         <button aria-pressed={map} onClick={() => setMap(!map)}>{map ? 'Dạng tròn' : 'Dạng ô'}</button>
-        <select aria-label="Xem sản phẩm theo loại da" value={selected?.skin ?? ''} onChange={(e) => setKey(e.target.value)}>
-          <option value="">Chọn loại da</option>
-          {tree.filter((item) => SKIN_LABEL[item.skin]).map((item) => <option value={item.skin} key={item.skin}>{item.name}</option>)}
-        </select>
-        {selected && <Link to={'/san-pham?skin=' + key}>Xem sản phẩm ↗</Link>}
-        <div className="report-breakdown">
-          {(selected?.children ?? tree).map((row) => <div key={row.name}><span><i className="report-dot" style={{ background: row.itemStyle.color }} />{row.name}</span><strong>{vnd(row.value)}</strong></div>)}
+        {selected && <button onClick={() => update(category ? { category: '' } : tag ? { concern: '' } : { skin: '' })}>← Quay lại</button>}
+        <p>{[selected?.name, tag?.name, category?.name].filter(Boolean).join(' › ') || 'Chọn một loại da để xem chi tiết'}</p>
+        <div className="report-breakdown drill-list">
+          {category ? category.products?.map((p) =>
+            <Link key={p.key} to={'/san-pham/' + p.key}>{p.name}<strong>{vnd(p.value)} ↗</strong></Link>) :
+            (tag?.children ?? selected?.children ?? tree).map((row) =>
+              <button key={row.name} onClick={() => select(row)}>
+                <span>{row.itemStyle && <i className="report-dot" style={{ background: row.itemStyle.color }} />}{row.name}</span>
+                <strong>{vnd(row.value)} ›</strong>
+              </button>)}
         </div>
         <p>Doanh thu phân bổ theo giá trị từng món, chia đều cho các loại da và vấn đề da ghi trên sản phẩm. {map ? 'Các ô nhỏ nhất là danh mục.' : 'Vòng ngoài cùng là danh mục.'}</p>
       </>}
@@ -52,7 +63,8 @@ const stages = ['Xem trang', 'Xem sản phẩm', 'Thêm giỏ', 'Thanh toán', '
 const colors = ['#e4e9dc', '#d2dfc6', '#bdcfaf', '#a9c199', '#95b584'];
 
 function Funnel({ query }) {
-  const [group, setGroup] = useState('withQuiz');
+  const [choice, setGroup] = useState('');
+  const group = choice || (query.data?.withQuiz[0] ? 'withQuiz' : 'withoutQuiz');
   const counts = query.data?.[group] ?? [];
   return (
     <Chart query={query} title="Phễu chuyển đổi" empty={!counts[0]} option={{
@@ -94,7 +106,7 @@ function Cohort({ query }) {
         xAxis: { type: 'category', data: Array.from({ length: months }, (_, i) => i ? '+' + i : 'Gốc') },
         yAxis: { type: 'category', inverse: true, data: rows.map(({ month }) => month) },
         series: [{ type: 'heatmap', label: { show: true, fontSize: 10, formatter: (p) => Math.round(p.value[2]) + '%' },
-          data: rows.flatMap(({ counts }, y) => counts.map((v, x) => [x, y, Number((v * 100 / counts[0]).toFixed(2))])) }],
+          data: rows.flatMap(({ counts }, y) => counts.map((v, x) => [x, y, counts[0] ? Number((v * 100 / counts[0]).toFixed(2)) : 0])) }],
       }}>
       <p>Mỗi hàng gồm khách mua lần đầu trong tháng đó trên kênh đang xem. Cột +1 là tỷ lệ quay lại ngay tháng sau. Ô trống là tháng ngoài kỳ.</p>
     </Chart>

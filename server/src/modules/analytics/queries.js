@@ -1,52 +1,68 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
-import { cohorts, funnel, partnerStats, skinTree, trend } from './reports.js';
+import { cohorts, funnel, partnerStats, skinTree, trend, summarizeKpi } from './reports.js';
 
 const { sql, empty } = Prisma;
 const source = sql`COALESCE(NULLIF(o.utm_source, ''), 'direct')`;
 const sale = sql`o.status IN ('PAID', 'SHIPPING', 'COMPLETED')`;
 
-function orderScope({ channel, category, skin }) {
-  const itemFilter = category || skin ? sql`AND EXISTS (
+export async function options() {
+  const [categories, kols] = await Promise.all([
+    prisma.category.findMany({ select: { slug: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.kol.findMany({ select: { code: true, name: true }, orderBy: { name: 'asc' } }),
+  ]);
+  return { categories, kols };
+}
+
+function productScope({ category, skin, concern }) {
+  return sql`1=1
+    ${category ? sql`AND (c.slug = ${category} OR parent.slug = ${category})` : empty}
+    ${skin ? sql`AND JSON_CONTAINS(p.skin_types, JSON_QUOTE(${skin}))` : empty}
+    ${concern ? sql`AND JSON_CONTAINS(p.concerns, JSON_QUOTE(${concern}))` : empty}`;
+}
+
+function dimensions(filters) {
+  const { channel, category, skin, concern, kol } = filters;
+  const itemFilter = category || skin || concern ? sql`AND EXISTS (
     SELECT 1 FROM order_items i JOIN products p ON p.id = i.product_id
     JOIN categories c ON c.id = p.category_id
     LEFT JOIN categories parent ON parent.id = c.parent_id
-    WHERE i.order_id = o.id
-    ${category ? sql`AND (c.slug = ${category} OR parent.slug = ${category})` : empty}
-    ${skin ? sql`AND JSON_CONTAINS(p.skin_types, JSON_QUOTE(${skin}))` : empty}
+    WHERE i.order_id = o.id AND ${productScope(filters)}
   )` : empty;
-  return sql`${sale} ${channel ? sql`AND ${source} = ${channel}` : empty} ${itemFilter}`;
+  return sql`${channel ? sql`AND ${source} = ${channel}` : empty} ${itemFilter}
+    ${kol ? sql`AND o.voucher_id IN (SELECT v.id FROM vouchers v JOIN kols k ON k.id=v.kol_id WHERE k.code=${kol})` : empty}`;
+}
+
+function orderScope(filters) {
+  return sql`${sale} ${dimensions(filters)}`;
 }
 
 function inPeriod(filters) {
   return sql`${orderScope(filters)} AND o.created_at BETWEEN ${filters.from} AND ${filters.to}`;
 }
 
-function eventScope({ from, to, channel }) {
+function eventScope(filters) {
+  const { from, to, channel, kol, category, skin, concern } = filters;
   return sql`created_at BETWEEN ${from} AND ${to}
-    ${channel ? sql`AND COALESCE(NULLIF(utm_source, ''), 'direct') = ${channel}` : empty}`;
+    ${channel ? sql`AND COALESCE(NULLIF(utm_source, ''), 'direct') = ${channel}` : empty}
+    ${kol ? sql`AND utm_campaign = ${kol}` : empty}
+    ${category || skin || concern ? sql`AND session_id IN (
+      SELECT ev.session_id FROM events ev JOIN products p ON p.id=ev.product_id
+      JOIN categories c ON c.id=p.category_id LEFT JOIN categories parent ON parent.id=c.parent_id
+      WHERE ev.created_at BETWEEN ${from} AND ${to} AND ${productScope(filters)})` : empty}`;
 }
 
 export async function kpi(filters) {
-  const [[totals], [visits]] = await Promise.all([
-    prisma.$queryRaw`
-      SELECT COALESCE(SUM(t.revenue), 0) AS revenue, COALESCE(SUM(t.orders), 0) AS orders,
-        COUNT(*) AS customers, COUNT(CASE WHEN t.orders > 1 THEN 1 END) AS returning
-      FROM (SELECT o.user_id, SUM(o.total) AS revenue, COUNT(*) AS orders
-        FROM orders o WHERE ${inPeriod(filters)} GROUP BY o.user_id) t`,
-    prisma.$queryRaw`SELECT COUNT(DISTINCT session_id) AS sessions FROM events
-      WHERE event_name = 'page_view' AND ${eventScope(filters)}`,
+  const duration = filters.to - filters.from + 1;
+  const start = new Date(+filters.from - duration);
+  const range = { ...filters, from: start };
+  const [orders, visits] = await Promise.all([
+    prisma.$queryRaw`SELECT o.created_at AS atTime, o.total, o.user_id AS userId
+      FROM orders o WHERE ${inPeriod(range)}`,
+    prisma.$queryRaw`SELECT MIN(created_at) AS atTime FROM events WHERE event_name='page_view'
+      AND ${eventScope(range)} GROUP BY session_id, created_at >= ${filters.from}`,
   ]);
-  const orders = Number(totals.orders);
-  const revenue = Number(totals.revenue);
-  const customers = Number(totals.customers);
-  const sessions = Number(visits.sessions);
-  return {
-    revenue, orders, customers, sessions,
-    aov: orders ? Math.round(revenue / orders) : 0,
-    conversionRate: sessions ? orders / sessions : 0,
-    repeatRate: customers ? Number(totals.returning) / customers : 0,
-  };
+  return summarizeKpi(orders, visits, filters);
 }
 
 export async function salesTrend(filters) {
@@ -59,9 +75,19 @@ export async function salesTrend(filters) {
 
 export async function traffic(filters) {
   const rows = await prisma.$queryRaw`
-    SELECT ${source} AS channel, SUM(o.total) AS revenue, COUNT(*) AS orders
-    FROM orders o WHERE ${inPeriod(filters)} GROUP BY 1 ORDER BY revenue DESC`;
-  return rows.map(({ channel, orders, revenue }) => ({ channel, orders: Number(orders), revenue: Number(revenue) }));
+    SELECT ${source} AS channel, DATE_FORMAT(o.created_at + INTERVAL 7 HOUR, '%Y-%m-%d') AS date,
+      SUM(o.total) AS revenue, COUNT(*) AS orders
+    FROM orders o WHERE ${inPeriod(filters)} GROUP BY 1, 2 ORDER BY 2`;
+  const groups = new Map();
+  for (const row of rows) {
+    if (!groups.has(row.channel)) groups.set(row.channel, []);
+    groups.get(row.channel).push(row);
+  }
+  return [...groups].map(([channel, daily]) => ({
+    channel, orders: daily.reduce((n, r) => n + Number(r.orders), 0),
+    revenue: daily.reduce((n, r) => n + Number(r.revenue), 0),
+    points: trend(daily, filters).points,
+  })).sort((a, b) => b.revenue - a.revenue);
 }
 
 export async function sunburst(filters) {
@@ -70,7 +96,7 @@ export async function sunburst(filters) {
   const items = await prisma.orderItem.findMany({
     where: { orderId: { in: rows.map(({ id }) => id) } },
     select: { orderId: true, unitPrice: true, qty: true, product: {
-      select: { skinTypes: true, concerns: true, category: { select: { name: true } } },
+      select: { name: true, slug: true, skinTypes: true, concerns: true, category: { select: { name: true, slug: true } } },
     } },
     orderBy: { productId: 'asc' },
   });
@@ -111,26 +137,61 @@ export async function kolRoi(filters) {
       SELECT o.id, o.total, v.kol_id, SUM(i.qty * i.unit_cost) AS cost
       FROM orders o JOIN vouchers v ON o.voucher_id = v.id
       LEFT JOIN order_items i ON i.order_id = o.id
-      WHERE ${inPeriod(filters)} AND v.kol_id IS NOT NULL
+      WHERE ${inPeriod(filters)} AND o.paid_at IS NOT NULL AND v.kol_id IS NOT NULL
       GROUP BY o.id, o.total, v.kol_id
     ) t ON k.id = t.kol_id
     GROUP BY k.id ORDER BY revenue DESC, k.id`;
   return partnerStats(rows);
 }
 
-export async function security({ from, to, channel }) {
-  const [logins, payments] = await Promise.all([
+export async function security(filters) {
+  const { from, to } = filters;
+  const [logins, payments, cancellations, coupons] = await Promise.all([
     prisma.$queryRaw`
-      SELECT HOUR(created_at + INTERVAL 7 HOUR) AS hour, COUNT(*) AS n
-      FROM login_attempts WHERE success = 0 AND created_at BETWEEN ${from} AND ${to} GROUP BY 1`,
+      SELECT ip, created_at AS atTime FROM login_attempts
+      WHERE success = 0 AND created_at BETWEEN ${from} AND ${to} ORDER BY created_at`,
     prisma.$queryRaw`
-      SELECT HOUR(p.created_at + INTERVAL 7 HOUR) AS hour, COUNT(*) AS n
-      FROM payments p JOIN orders o ON p.order_id = o.id
-      WHERE p.status = 'FAILED' AND p.created_at BETWEEN ${from} AND ${to}
-      ${channel ? sql`AND ${source} = ${channel}` : empty} GROUP BY 1`,
+      SELECT o.code, t.status, t.created_at AS atTime, t.signature_valid AS valid
+      FROM payments t JOIN orders o ON t.order_id = o.id
+      WHERE t.created_at BETWEEN ${from} AND ${to} ${dimensions(filters)} ORDER BY t.created_at`,
+    prisma.$queryRaw`
+      SELECT o.code, COALESCE(o.cancelled_at,o.created_at) AS atTime FROM orders o
+      WHERE o.status='CANCELLED' AND COALESCE(o.cancelled_at,o.created_at) BETWEEN ${from} AND ${to}
+      ${dimensions(filters)} ORDER BY atTime`,
+    prisma.$queryRaw`
+      SELECT props->>'$.code' AS code, props->>'$.success' AS success, created_at AS atTime
+      FROM events WHERE event_name='apply_voucher' AND ${eventScope(filters)} ORDER BY created_at`,
   ]);
-  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, logins: 0, payments: 0 }));
-  for (const row of logins) hours[Number(row.hour)].logins = Number(row.n);
-  for (const row of payments) hours[Number(row.hour)].payments = Number(row.n);
-  return hours;
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, logins: 0, payments: 0, attempts: 0, cancellations: 0 }));
+  const groups = new Map();
+  const hourOf = (time) => (time.getUTCHours() + 7) % 24;
+  function record(kind, key, atTime, detail, orderCode) {
+    const hour = hourOf(atTime);
+    const date = new Date(+atTime + 7 * 3600000).toISOString().slice(0, 10);
+    const id = JSON.stringify([kind, key, date, hour]);
+    if (!groups.has(id)) groups.set(id, { kind, key, date, hour, logs: [] });
+    groups.get(id).logs.push({ atTime, detail, orderCode });
+  }
+  for (const { ip, atTime } of logins) {
+    hours[hourOf(atTime)].logins++;
+    record('login', ip, atTime, 'Đăng nhập thất bại');
+  }
+  for (const { code, status, valid, atTime } of payments) {
+    const row = hours[hourOf(atTime)];
+    row.attempts++;
+    if (status === 'FAILED') row.payments++;
+    if (status === 'FAILED' || valid === false) {
+      record('payment', 'Thanh toán', atTime, code + (valid === false ? ' · Sai chữ ký' : ' · Thất bại'), code);
+    }
+  }
+  for (const { code, atTime } of cancellations) {
+    hours[hourOf(atTime)].cancellations++;
+    record('cancel', 'Hủy đơn', atTime, code);
+  }
+  for (const { code, success, atTime } of coupons) {
+    record('voucher', code ?? '—', atTime, success === 'true' ? 'Áp mã thành công' : 'Áp mã thất bại');
+  }
+  const incidents = [...groups.values()].filter((g) => g.logs.length >= 2 || g.kind === 'payment')
+    .sort((a, b) => b.logs.length - a.logs.length || b.logs[0].atTime - a.logs[0].atTime);
+  return { hours, incidents };
 }
