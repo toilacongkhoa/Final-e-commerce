@@ -16,7 +16,7 @@ export const channels = {
 };
 
 export function reportParams({ from, to, channel }) {
-  return { from: from + 'T00:00:00+07:00', to: to + 'T23:59:59.999+07:00', channel: channel || undefined };
+  return { view: 'dashboard', from: from + 'T00:00:00+07:00', to: to + 'T23:59:59.999+07:00', channel: channel || undefined };
 }
 
 export const useFilters = create((set) => ({

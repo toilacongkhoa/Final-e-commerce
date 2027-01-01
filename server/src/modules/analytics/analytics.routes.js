@@ -1,22 +1,37 @@
 // Chủ sở hữu: SV3. Mọi endpoint nhận chung bộ lọc ?from=&to=&category=&channel=&skin=
 import { Router } from 'express';
 import { z } from 'zod';
+import { reportFilter, kpi, salesTrend, funnel } from './aggregates.js';
+import { refreshAnalytics } from '../../jobs/etl.js';
 import * as queries from './queries.js';
-import { ah, notImplemented } from '../../lib/httpError.js';
+import { ah } from '../../lib/httpError.js';
 import { requireAuth, requireManagement } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 
 const router = Router();
 router.use(requireAuth, requireManagement);
 
-export const filterSchema = z.object({
-  from: z.coerce.date().default(() => new Date(Date.now() - 90 * 86_400_000)),
-  to: z.coerce.date().default(() => new Date()),
-  category: z.string().optional(),
-  channel: z.string().optional(),
-  skin: z.enum(['DRY', 'OILY', 'COMBINATION', 'SENSITIVE', 'NORMAL']).optional(),
-}).refine(({ from, to }) => from <= to, { message: 'Khoảng ngày không hợp lệ' });
+const day = 86400000;
+const localDate = (date) => new Date(new Date(+date + 7 * 3600000).toISOString().slice(0, 10));
+const dateInput = z.union([
+  z.string().date().transform((s) => new Date(s)),
+  z.string().datetime({ offset: true }).transform((s) => localDate(new Date(s))),
+]);
 
+export const filterSchema = z.object({
+  from: dateInput.optional(),
+  to: dateInput.optional(),
+  category: z.string().trim().max(191).refine((s) => !/^\d+$/.test(s) || Number(s) <= 2147483647).optional(),
+  channel: z.string().trim().toLowerCase().max(191).optional(),
+  skin: z.enum(['DRY', 'OILY', 'COMBINATION', 'SENSITIVE', 'NORMAL', 'UNKNOWN']).optional(),
+  view: z.enum(['dashboard', 'aggregate']).optional(),
+  interval: z.enum(['day', 'week']).default('day'),
+}).transform((q) => {
+  const to = q.to ?? localDate(new Date());
+  return { ...q, to, from: q.from ?? new Date(+to - 89 * day) };
+}).refine((q) => q.from <= q.to, { path: ['from'], message: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc' });
+
+const aggregates = { kpi, 'sales-trend': salesTrend, funnel };
 const reports = {
   kpi: queries.kpi,
   'sales-trend': queries.salesTrend,
@@ -30,10 +45,20 @@ const reports = {
 
 for (const [path, query] of Object.entries(reports)) {
   router.get('/' + path, validate({ query: filterSchema }), ah(async (req, res) => {
-    res.json(await query(req.valid.query));
+    const filters = req.valid.query;
+    if (aggregates[path] && filters.view !== 'dashboard') {
+      const where = await reportFilter(filters);
+      return res.json(await aggregates[path](where, filters.interval));
+    }
+    // Live dashboard queries use UTC timestamps and their original chart response formats.
+    const from = new Date(+filters.from - 7 * 3600000);
+    const to = new Date(+filters.to + day - 7 * 3600000 - 1);
+    res.json(await query({ ...filters, from, to }));
   }));
 }
 
-router.post('/refresh', notImplemented('SV3', 'chạy lại ETL ghi bảng tổng hợp'));
+router.post('/refresh', ah(async (_req, res) => {
+  res.json({ counts: await refreshAnalytics() });
+}));
 
 export default router;
