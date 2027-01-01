@@ -23,6 +23,8 @@ export const filterSchema = z.object({
   to: dateInput.optional(),
   category: z.string().trim().max(191).refine((s) => !/^\d+$/.test(s) || Number(s) <= 2147483647).optional(),
   channel: z.string().trim().toLowerCase().max(191).optional(),
+  concern: z.string().trim().max(64).optional(),
+  kol: z.string().trim().max(100).optional(),
   skin: z.enum(['DRY', 'OILY', 'COMBINATION', 'SENSITIVE', 'NORMAL', 'UNKNOWN']).optional(),
   view: z.enum(['dashboard', 'aggregate']).optional(),
   interval: z.enum(['day', 'week']).default('day'),
@@ -32,6 +34,7 @@ export const filterSchema = z.object({
 }).refine((q) => q.from <= q.to, { path: ['from'], message: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc' });
 
 const aggregates = { kpi, 'sales-trend': salesTrend, funnel };
+router.get('/options', ah(async (_req, res) => res.json(await queries.options())));
 const reports = {
   kpi: queries.kpi,
   'sales-trend': queries.salesTrend,

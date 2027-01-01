@@ -51,3 +51,35 @@
 .report-breakdown { display: grid; margin-top: 14px; font-size: 14px; }
 .report-breakdown > div { display: flex; justify-content: space-between; gap: 10px; padding-block: 6px; border-bottom: 1px solid var(--admin-line); }
 .report-breakdown strong { font-weight: 600; text-align: right; }
+.admin-dashboard .report-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 12px; }
+.report-presets { grid-column: 1/-1; }
+.report-filters select { text-overflow: ellipsis; }
+.admin-metrics > div { gap: 9px; }
+.admin-metrics small { font-size: 13px; font-weight: 600; }
+.admin-metrics .report-up { color: #426843; }
+.admin-metrics .report-down { color: #a04928; }
+.admin-metrics > div:first-child small { color: white; }
+.report-spark { width: 100%; height: 38px; opacity: .86; }
+.report-chart .drill-list :is(a,button), .report-chart .report-alert button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 10px 4px; margin: 0; text-align: left; border: 0;
+  border-radius: 0; border-bottom: 1px solid var(--admin-line);
+}
+.report-chart .drill-list :is(a,button):hover, .report-alert button:hover { background: #f2f5ee; }
+.drill-list strong, .report-alert b { white-space: nowrap; }
+.report-scroll { overflow: auto; margin-top: 18px; }
+.report-chart .report-table { width: 100%; min-width: 0; font-size: 13px; white-space: nowrap; }
+.report-chart .report-table :is(th,td) { text-align: right; padding: 8px; border-bottom: 1px solid var(--admin-line); }
+.report-chart .report-table :is(th,td):first-child { text-align: left; padding-left: 0; }
+.report-chart .report-table button { padding: 4px; margin: 0; font-size: 13px; }
+.report-chart h4 { margin-top: 24px; font-weight: 600; }
+.report-alert small { display: block; }
+.report-alert b { border-radius: 20px; padding: 4px 9px; font-size: 12px; background: #edf0ec; }
+.report-alert .high { background: #fce4df; color: #942d24; }
+.report-alert .medium { background: #fcf1cf; color: #80510b; }
+.report-alert ul { padding: 10px; max-height: 180px; overflow: auto; font-size: 13px; background: #f6f7f3; }
+@media (max-width: 760px) {
+  .admin-dashboard .report-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .report-preview { min-width: 0; }
+  .admin-grid .report-filters :is(input,select) { padding: 6px; }
+}

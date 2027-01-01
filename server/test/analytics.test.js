@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { cohorts, funnel, partnerStats, skinTree, trend } from '../src/modules/analytics/reports.js';
+import { cohorts, funnel, partnerStats, skinTree, trend, summarizeKpi } from '../src/modules/analytics/reports.js';
 
 describe('Analytics', () => {
+  it('so sánh hai kỳ cùng độ dài và tính mua lại trên toàn kỳ', () => {
+    const from = new Date('2026-07-01T00:00:00+07:00');
+    const to = new Date('2026-07-02T23:59:59.999+07:00');
+    const orders = [new Date(+from - 1), from, to].map((atTime) => ({ userId: 1, total: 100, atTime }));
+    const report = summarizeKpi(orders, orders, { from, to });
+    expect(report).toMatchObject({ orders: 2, sessions: 2, revenue: 200, repeatRate: 1,
+      previous: { orders: 1, revenue: 100, repeatRate: 0 } });
+    expect(report.series.map((point) => point.orders)).toEqual([1, 1]);
+    expect(summarizeKpi([], [], { from, to }).conversionRate).toBe(0);
+  });
+
+  it('giữ đúng sản phẩm và chia hết tiền khi xem chi tiết từng vấn đề da', () => {
+    const product = { slug: 'glow', name: 'Glow', skinTypes: ['DRY'], concerns: ['aging', 'pores'],
+      category: { slug: 'serum', name: 'Serum' } };
+    const [skin] = skinTree([{ total: 101, items: [{ product, qty: 1, unitPrice: 120 }] }]);
+    const products = skin.children.map((tag) => tag.children[0].children[0]);
+    expect(products.map((p) => p.value)).toEqual([51, 50]);
+    expect(products[0]).toMatchObject({ name: 'Glow', key: 'glow' });
+  });
   it('giữ tổng doanh thu sau giảm giá với sản phẩm có nhiều nhãn', () => {
     const product = { skinTypes: ['DRY', 'NORMAL'], concerns: ['acne', 'pores'], category: { name: 'Serum' } };
     const tree = skinTree([{ total: 101, items: [

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sections } from './sections';
 import { OrderEditor, RecordEditor } from './RecordEditor';
@@ -43,8 +43,10 @@ function Grid({ config }) {
   const user = useAuth((state) => state.user);
   const staff = user.role === 'STAFF';
   const editable = path !== 'audit-logs' && (!staff || ['products', 'orders'].includes(path));
-  const [search, setSearch] = useState('');
-  const [criteria, setCriteria] = useState(initial);
+  const { state } = useLocation();
+  const auditQuery = path === 'audit-logs' && typeof state?.auditQuery === 'string' ? state.auditQuery : '';
+  const [search, setSearch] = useState(auditQuery);
+  const [criteria, setCriteria] = useState(() => ({ ...initial, q: auditQuery }));
   const { filter, sort, page } = criteria;
   const [active, setActive] = useState(null);
   const dialog = useRef(null);

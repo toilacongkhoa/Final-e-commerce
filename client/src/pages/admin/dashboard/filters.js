@@ -15,12 +15,13 @@ export const channels = {
   youtube: 'YouTube', email: 'Email', direct: 'Trực tiếp',
 };
 
-export function reportParams({ from, to, channel }) {
-  return { view: 'dashboard', from: from + 'T00:00:00+07:00', to: to + 'T23:59:59.999+07:00', channel: channel || undefined };
+export function reportParams(filters) {
+  return { view: 'dashboard', ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) };
 }
 
+const defaults = () => ({ ...period(180), channel: '', category: '', skin: '', concern: '', kol: '' });
 export const useFilters = create((set) => ({
-  filters: { ...period(180), channel: '' },
+  filters: defaults(),
   update: (values) => set((state) => ({ filters: { ...state.filters, ...values } })),
-  reset: () => set({ filters: { ...period(180), channel: '' } }),
+  reset: () => set({ filters: defaults() }),
 }));
