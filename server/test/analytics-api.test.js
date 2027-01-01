@@ -10,6 +10,7 @@ const app = express();
 app.use('/api/analytics', router);
 app.use((error, req, res, next) => res.sendStatus(error.status || 500));
 function get(path, role = 'STAFF') {
+  vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ role, lockedUntil: null });
   const token = jwt.sign({ sub: '1', role }, process.env.JWT_ACCESS_SECRET);
   return request(app).get('/api/analytics/' + path).set('Authorization', 'Bearer ' + token);
 }

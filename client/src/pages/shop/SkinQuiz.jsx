@@ -1,71 +1,178 @@
-// TODO(SV2, tuần 2): hiển thị routine (sản phẩm theo từng bước) khi API trả về, nút "Thêm cả routine vào giỏ".
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useLayoutEffect, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import useShopDraft from '../../hooks/useShopDraft';
 import { api, errorMessage } from '../../lib/api';
 import { getSessionId, track } from '../../lib/tracker';
-import { CONCERN_LABEL, SKIN_LABEL } from '../../lib/format';
+import { useAuth } from '../../store/auth';
+import { confirmAction } from '../../store/feedback';
 import Seo from '../../components/Seo';
+import Button from '../../components/ui/Button';
+import Routine from './Routine';
+import SkinIllustration from './quiz/SkinIllustration';
+import { details, responseText, twoDigits } from './quiz/quizDetails';
+import './Quiz.css';
+
+function Question({ question, answers, choose }) {
+  const { id, multiple, options, text } = question;
+  const { art, hint } = details[id];
+  return (
+    <div className="quiz-step" key={id}>
+      <h1 id="quiz-title" tabIndex={-1} className="store-heading">
+        {text.replace(' (không bôi gì)', '').replace(' (chọn nhiều)', '')}
+      </h1>
+      <p id="quiz-hint" className="quiz-hint">{hint}</p>
+      <fieldset className="quiz-options" data-layout={multiple ? 'multi' : options.length === 3 ? 'rows' : 'grid'}
+        aria-labelledby="quiz-title" aria-describedby="quiz-hint">
+        {options.map((option) => (
+          <label key={option.id}>
+            <input name={id} type={multiple ? 'checkbox' : 'radio'} value={option.id}
+              checked={multiple ? answers[id].includes(option.id) : answers[id] === option.id}
+              onChange={() => choose(option.id)} />
+            <SkinIllustration kind={art[option.id]} />
+            {option.text}
+          </label>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+function Review({ questions, answers, edit, disabled }) {
+  return (
+    <div className="quiz-step">
+      <h1 id="quiz-title" tabIndex={-1} className="store-heading">Xem lại lựa chọn</h1>
+      <p className="quiz-hint">Chạm vào câu trả lời bạn muốn sửa trước khi xem kết quả.</p>
+      <ol className="quiz-review">
+        {questions.map((question, index) => (
+          <li key={question.id}>
+            <button disabled={disabled} onClick={() => edit(index)}>
+              <span>{twoDigits(index + 1)}</span>
+              <span><small>{details[question.id].topic}</small>{responseText(question, answers)}</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export default function SkinQuiz() {
-  const { data: questions } = useQuery({ queryKey: ['quiz'], queryFn: () => api.get('/quiz/questions').then((r) => r.data) });
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState({ concerns: [] });
+  const quiz = useQuery({ queryKey: ['quiz'], queryFn: () => api.get('/quiz/questions').then((r) => r.data) });
+  const [step, setStep] = useShopDraft('quizStep', 0);
+  const [answers, setAnswers] = useShopDraft('quizAnswers', { concerns: [] });
+  const [submission, setSubmission] = useShopDraft('quizSubmission', null);
+  const [editing, setEditing] = useShopDraft('quizEditing', false);
+  const [choices, setChoices] = useShopDraft('quizChoices', {});
+  const section = useRef(null);
+  const lastView = useRef(null);
+  const questions = quiz.data ?? [];
+  const result = step === 'result' ? submission?.data : null;
+  const reviewing = step === questions.length;
+  const unchanged = submission && questions.every(({ id, multiple }) => {
+    const previous = submission.answers[id];
+    return multiple
+      ? previous.length === answers[id].length && previous.every((value) => answers[id].includes(value))
+      : previous === answers[id];
+  });
+  const q = questions[step];
   const submit = useMutation({
     mutationFn: () => api.post('/quiz/submit', { sessionId: getSessionId(), answers }).then((r) => r.data),
-    onSuccess: (r) => track('quiz_complete', { skin_type: r.skinType, concerns: r.concerns }),
+    onSuccess: (data) => {
+      const { skinType, concerns } = data;
+      setSubmission({ data, answers });
+      setStep('result');
+      setChoices({});
+      track('quiz_complete', { skin_type: skinType, concerns });
+      useAuth.setState(({ user }) => ({ user: user && { ...user, skinType } }));
+    },
   });
 
-  if (!questions) return <p className="text-gray-500">Đang tải...</p>;
-  const q = questions[step];
-  const last = step === questions.length - 1;
-
-  const choose = (optId) => {
-    if (step === 0 && !answers.q1) track('quiz_start');
-    if (q.multiple) {
-      const list = answers.concerns.includes(optId) ? answers.concerns.filter((x) => x !== optId) : [...answers.concerns, optId];
-      setAnswers({ ...answers, concerns: list });
-    } else {
-      setAnswers({ ...answers, [q.id]: optId });
-      if (!last) setStep(step + 1);
+  // Move focus on step changes, without disturbing the saved scroll position on product returns.
+  const view = result ? 'result' : questions.length ? step : null;
+  useLayoutEffect(() => {
+    if (lastView.current !== null && lastView.current !== view) {
+      section.current?.querySelector('h1')?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
     }
-  };
+    lastView.current = view;
+  }, [view]);
 
-  if (submit.data) {
-    const r = submit.data;
-    return (
-      <div className="card mx-auto max-w-xl space-y-4 p-8 text-center">
-        <Seo title="Kết quả Skin Quiz" />
-        <p className="text-gray-500">Loại da của bạn</p>
-        <h1 className="text-3xl font-bold text-brand-700">{SKIN_LABEL[r.skinType]}</h1>
-        {r.concerns.length > 0 && <p>Vấn đề cần cải thiện: {r.concerns.map((c) => CONCERN_LABEL[c]).join(', ')}</p>}
-        <Link to={`/san-pham?skin=${r.skinType}`} className="btn-primary">Xem sản phẩm phù hợp</Link>
-      </div>
-    );
+  function reset() {
+    confirmAction('Làm lại Skin Quiz?', 'Bạn sẽ bắt đầu từ câu đầu tiên và bỏ các lựa chọn hiện tại.', 'Làm lại', () => {
+      setStep(0);
+      setAnswers({ concerns: [] });
+      setSubmission(null);
+      setEditing(false);
+      setChoices({});
+      submit.reset();
+    });
   }
 
-  return (
-    <div className="card mx-auto max-w-xl space-y-5 p-8">
-      <Seo title="Skin Quiz: Trắc nghiệm loại da" description="Trả lời 8 câu hỏi để biết loại da và nhận routine chăm sóc da phù hợp." />
-      <div className="h-2 rounded-full bg-gray-100"><div className="h-2 rounded-full bg-brand-500" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
-      <p className="text-sm text-gray-500">Câu {step + 1}/{questions.length}</p>
-      <h1 className="text-xl font-semibold">{q.text}</h1>
-      <div className="space-y-2">
-        {q.options.map((o) => {
-          const active = q.multiple ? answers.concerns.includes(o.id) : answers[q.id] === o.id;
-          return (
-            <button key={o.id} onClick={() => choose(o.id)}
-              className={`w-full rounded-lg border px-4 py-3 text-left text-sm ${active ? 'border-brand-500 bg-brand-50' : 'border-gray-200 hover:border-gray-400'}`}>
-              {o.text}
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex justify-between">
-        <button className="btn-outline" disabled={step === 0} onClick={() => setStep(step - 1)}>Quay lại</button>
-        {last && <button className="btn-primary" disabled={submit.isPending} onClick={() => submit.mutate()}>Xem kết quả</button>}
-      </div>
-      {submit.isError && <p className="text-sm text-red-600">{errorMessage(submit.error)}</p>}
+  function goTo(index, edit = false) {
+    submit.reset();
+    setEditing(edit);
+    setStep(index);
+  }
+
+  function choose(id) {
+    if (!step && !answers.q1) track('quiz_start');
+    const value = answers[q.id];
+    const next = q.multiple
+      ? value.includes(id) ? value.filter((x) => x !== id) : [...value, id]
+      : id;
+    setAnswers({ ...answers, [q.id]: next });
+  }
+
+  if (!questions.length && quiz.isError) return <p className="store-status">Chưa tải được câu hỏi. <button className="store-text-link" onClick={() => quiz.refetch()}>Thử lại</button></p>;
+  if (!questions.length) return <p className="store-status" role="status">Đang tải câu hỏi…</p>;
+  if (result) return (
+    <div ref={section}>
+      <Routine result={result} answers={answers} questions={questions} choices={choices} setChoices={setChoices}
+        reset={reset} edit={() => goTo(questions.length)} />
     </div>
+  );
+
+  const photo = reviewing ? 'routine' : details[q.id].photo;
+  const complete = questions.every(({ id, multiple }) => multiple || answers[id]);
+  return (
+    <section className="gl-split gl-quiz" ref={section}>
+      <Seo title="Skin Quiz · Tìm hiểu làn da" description="Trả lời 8 câu hỏi để tìm sản phẩm theo loại da." />
+      <div className="quiz-photo">
+        <img key={photo} src={'/storefront/' + photo + '.webp'} alt="" />
+        <div>
+          <strong>skin quiz<span>.</span></strong>
+          <p>{questions.length} câu hỏi <span>·</span> Khoảng 2 phút</p>
+        </div>
+      </div>
+      <div className="quiz-pane">
+        <div className="quiz-track">
+          <div className="gl-label gl-row">
+            {reviewing ? 'Skin Quiz' : details[q.id].topic}
+            <span>{twoDigits(Math.min(step + 1, questions.length))} / {twoDigits(questions.length)}</span>
+          </div>
+          <div className="quiz-progress" aria-hidden="true">
+            {questions.map(({ id }, i) => <span key={id} data-active={i <= step} />)}
+          </div>
+        </div>
+        {reviewing
+          ? <Review questions={questions} answers={answers} edit={(i) => goTo(i, true)} disabled={submit.isPending} />
+          : <Question question={q} answers={answers} choose={choose} />}
+        <div className="quiz-actions">
+          {!editing && step > 0 && <button className="quiz-back" disabled={submit.isPending}
+            onClick={() => goTo(step - 1)}>← Quay lại</button>}
+          {q?.multiple && <span className="quiz-count" role="status">{answers.concerns.length} đã chọn</span>}
+          {reviewing
+            ? <Button primary disabled={!complete || submit.isPending} onClick={() => unchanged ? goTo('result') : submit.mutate()}>
+              {submit.isPending ? 'Đang tổng hợp…' : unchanged ? 'Trở về kết quả' : 'Xem kết quả ↗'}
+            </Button>
+            : <Button key={q.id} primary disabled={!q.multiple && !answers[q.id]}
+              onClick={() => goTo(editing ? questions.length : step + 1)}>
+              {editing ? 'Xong' : step + 1 === questions.length ? 'Xem lại' : 'Tiếp tục'} <span aria-hidden="true">→</span>
+            </Button>}
+        </div>
+        {submit.isError && <p role="alert">{errorMessage(submit.error)}</p>}
+      </div>
+    </section>
   );
 }

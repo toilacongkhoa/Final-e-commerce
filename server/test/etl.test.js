@@ -53,9 +53,11 @@ test('API refresh giới hạn quyền theo router analytics', async () => {
   app.use(router);
   app.use((err, req, res, next) => res.sendStatus(err.status || 500));
   const run = vi.spyOn(prisma, '$transaction').mockResolvedValue({ aggDailySales: 1 });
+  const account = vi.spyOn(prisma.user, 'findUnique');
   try {
     await request(app).post('/refresh').expect(401);
     for (const role of ['CUSTOMER', 'ADMIN', 'STAFF']) {
+      account.mockResolvedValue({ role, lockedUntil: null });
       const token = jwt.sign({ sub: '1', role }, process.env.JWT_ACCESS_SECRET);
       await request(app).post('/refresh').set('Authorization', 'Bearer ' + token)
         .expect(role === 'CUSTOMER' ? 403 : 200);
@@ -63,5 +65,6 @@ test('API refresh giới hạn quyền theo router analytics', async () => {
     expect(run).toHaveBeenCalledTimes(2);
   } finally {
     run.mockRestore();
+    account.mockRestore();
   }
 });

@@ -1,6 +1,6 @@
 # GlowLab: Đồ án TMĐT đề A5
 
-Website TMĐT Mỹ phẩm & Chăm sóc da tích hợp Skin Quiz. 
+Website TMĐT Mỹ phẩm & Chăm sóc da tích hợp Skin Quiz.
 
 [Thiết kế, công nghệ và phân công](docs/final/THIET_KE_HE_THONG.md).
 
@@ -24,6 +24,8 @@ Khi các container đã chạy, cập nhật cấu trúc bảng và nạp dữ l
 ```powershell
 npm run db:setup
 ```
+
+**Lưu ý** Chỉ dùng với database phát triển. Bước seed xóa dữ liệu hiện có trong các bảng ứng dụng trước khi nạp dữ liệu mẫu.
 
 * Web: http://localhost:5173
 * API: http://localhost:8080/api/health
@@ -61,6 +63,8 @@ Khi truy vấn các bảng có `category_id`, dùng `category_id = 0` để xem 
 * Phễu tính theo phiên, lấy ngày bắt đầu phiên và nhóm theo việc hoàn thành quiz. Khi lọc danh mục, phễu phản ánh các phiên có tương tác với danh mục đó.
 
 ### API Analytics
+
+Ba API dưới đây mặc định đọc bảng tổng hợp ETL. Giao diện Dashboard hiện gửi `view=dashboard` để đọc dữ liệu trực tiếp và giữ định dạng biểu đồ đang dùng.
 
 Gửi `Authorization: Bearer <access_token>` của ADMIN hoặc STAFF. Cả ba API nhận `from`, `to` (ngày `YYYY-MM-DD`, tính cả hai đầu theo giờ Việt Nam), `category` (slug hoặc ID), `channel` và `skin`. Mặc định lấy 90 ngày đến hết hôm nay. Danh mục cha bao gồm các danh mục con, mỗi đơn hoặc phiên được tính một lần trong danh mục cha.
 
