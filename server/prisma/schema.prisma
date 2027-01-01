@@ -426,3 +426,106 @@ model LoginAttempt {
   @@index([email, createdAt])
   @@map("login_attempts")
 }
+
+// Dashboard snapshots rebuilt by ETL. Dates use Asia/Ho_Chi_Minh.
+// categoryId = 0 is the all-category rollup (count each order/session once).
+// Filter on one categoryId, including 0 for unfiltered queries. Unknown skin = UNKNOWN.
+// Monetary totals are VND. Compute ratios after aggregating the requested period.
+
+model AggDailySales {
+  date       DateTime @db.Date
+  categoryId Int      @map("category_id")
+  utmSource  String   @map("utm_source") @db.VarChar(191)
+  skinType   String   @map("skin_type") @db.VarChar(16)
+  orderCount Int      @map("order_count")
+  revenue    BigInt
+  cost       BigInt
+  unitsSold  Int      @map("units_sold")
+
+  @@id([date, categoryId, utmSource, skinType])
+  @@map("agg_daily_sales")
+}
+
+model AggSalesBySkinConcern {
+  date       DateTime @db.Date
+  categoryId Int      @map("category_id")
+  utmSource  String   @map("utm_source") @db.VarChar(191)
+  skinType   String   @map("skin_type") @db.VarChar(16)
+  concern   String @db.VarChar(64)
+  productId Int    @map("product_id")
+  revenue   BigInt
+  unitsSold Int    @map("units_sold")
+
+  @@id([date, categoryId, utmSource, skinType, concern, productId])
+  @@map("agg_sales_by_skin_concern")
+}
+
+// Each funnel stage counts distinct sessions, split by quiz participation.
+model AggFunnelDaily {
+  date       DateTime @db.Date
+  categoryId Int      @map("category_id")
+  utmSource  String   @map("utm_source") @db.VarChar(191)
+  skinType   String   @map("skin_type") @db.VarChar(16)
+  tookQuiz         Boolean @map("took_quiz")
+  pageViews        Int     @map("page_views")
+  productViews     Int     @map("product_views")
+  quizStarts       Int     @map("quiz_starts")
+  quizCompletions  Int     @map("quiz_completions")
+  addToCarts       Int     @map("add_to_carts")
+  checkouts        Int
+  purchases        Int
+
+  @@id([date, categoryId, utmSource, skinType, tookQuiz])
+  @@map("agg_funnel_daily")
+}
+
+// Read campaignCost once per KOL from kols when computing ROI.
+model AggKolPerformance {
+  date       DateTime @db.Date
+  categoryId Int      @map("category_id")
+  utmSource  String   @map("utm_source") @db.VarChar(191)
+  skinType   String   @map("skin_type") @db.VarChar(16)
+  kolId      Int      @map("kol_id")
+  orderCount Int      @map("order_count")
+  revenue    BigInt
+  cost       BigInt
+  commission BigInt
+
+  @@id([date, categoryId, utmSource, skinType, kolId])
+  @@index([kolId, date])
+  @@map("agg_kol_performance")
+}
+
+model AggCustomerOrders {
+  date       DateTime @db.Date
+  categoryId Int      @map("category_id")
+  utmSource  String   @map("utm_source") @db.VarChar(191)
+  skinType   String   @map("skin_type") @db.VarChar(16)
+  userId         Int      @map("user_id")
+  firstOrderDate DateTime @map("first_order_date") @db.Date
+  orderCount     Int      @map("order_count")
+  revenue        BigInt
+
+  @@id([date, categoryId, utmSource, skinType, userId])
+  @@index([userId, date])
+  @@index([firstOrderDate, date])
+  @@map("agg_customer_orders")
+}
+
+// Hourly buckets support both daily totals and hourly alerts. Use raw logs for IP/code details.
+model AggSecurityDaily {
+  date              DateTime @db.Date
+  hour              Int      @db.UnsignedTinyInt
+  loginAttempts     Int      @map("login_attempts")
+  failedLogins      Int      @map("failed_logins")
+  paymentAttempts   Int      @map("payment_attempts")
+  failedPayments    Int      @map("failed_payments")
+  invalidSignatures Int      @map("invalid_signatures")
+  orderCount        Int      @map("order_count")
+  cancelledOrders   Int      @map("cancelled_orders")
+  voucherAttempts   Int      @map("voucher_attempts")
+  failedVouchers    Int      @map("failed_vouchers")
+
+  @@id([date, hour])
+  @@map("agg_security_daily")
+}

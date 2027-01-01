@@ -19,7 +19,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Khi các container đã chạy, Cập nhật cấu trúc bảng và nạp dữ liệu mẫu.
+Khi các container đã chạy, cập nhật cấu trúc bảng và nạp dữ liệu mẫu.
 
 ```powershell
 npm run db:setup
@@ -49,6 +49,35 @@ Sau khi chạy `npm run dev`, mở MySQL Workbench, nhấn dấu **+** cạnh **
 2. Khi kết nối thành công, nhấn **OK** rồi mở **GlowLab Docker**.
 
 Docker chuyển tiếp cổng **3307** trên máy sang cổng **3306** trong container. Dùng cổng **3307** trong Workbench để tránh kết nối nhầm MySQL cài sẵn trên máy.
+
+## Cập nhật dữ liệu Dashboard
+
+Sau khi nạp dữ liệu mẫu, ETL tính lại 6 bảng `agg_*`. Khi API đang chạy, tác vụ này lặp lại mỗi 15 phút. Tài khoản ADMIN hoặc STAFF có thể gọi `POST /api/analytics/refresh` với Bearer token để cập nhật ngay. API trả về số dòng của từng bảng. Nếu ETL lỗi, MySQL giữ nguyên kết quả trước đó.
+
+Khi truy vấn các bảng có `category_id`, dùng `category_id = 0` để xem toàn cửa hàng hoặc chọn một mã danh mục cụ thể. Cộng cả hai nhóm sẽ làm trùng số liệu.
+
+* Doanh thu tính theo ngày tạo đơn ở Việt Nam, gồm các trạng thái `PAID`, `SHIPPING`, `COMPLETED`. Báo cáo KOL chỉ lấy đơn có mã của KOL và có `paid_at`.
+* ETL phân bổ tổng tiền đơn theo giá trị từng dòng sản phẩm, rồi chia đều doanh thu dòng đó cho các vấn đề da. Số lượng sản phẩm được ghi nhận ở từng vấn đề, nên dùng `agg_daily_sales` để tính tổng số lượng bán.
+* Phễu tính theo phiên, lấy ngày bắt đầu phiên và nhóm theo việc hoàn thành quiz. Khi lọc danh mục, phễu phản ánh các phiên có tương tác với danh mục đó.
+
+### API Analytics
+
+Gửi `Authorization: Bearer <access_token>` của ADMIN hoặc STAFF. Cả ba API nhận `from`, `to` (ngày `YYYY-MM-DD`, tính cả hai đầu theo giờ Việt Nam), `category` (slug hoặc ID), `channel` và `skin`. Mặc định lấy 90 ngày đến hết hôm nay. Danh mục cha bao gồm các danh mục con, mỗi đơn hoặc phiên được tính một lần trong danh mục cha.
+
+| GET | Kết quả |
+|---|---|
+| `/api/analytics/kpi` | Doanh thu, số đơn, giá trị trung bình đơn, khách hàng, lượt truy cập, tỷ lệ chuyển đổi và mua lại. `previous` chứa cùng các chỉ số cho kỳ liền trước có số ngày bằng nhau. |
+| `/api/analytics/sales-trend` | Mảng gồm `date`, `revenue`, `orders` cho các kỳ có đơn. Dùng `interval=day` (mặc định) hoặc `interval=week` (ngày thứ Hai đầu tuần, chỉ cộng dữ liệu trong khoảng lọc). |
+| `/api/analytics/funnel` | Số phiên ở từng bước và tỷ lệ mua của toàn bộ phiên (`total`), phiên hoàn thành quiz (`withQuiz`) và các phiên còn lại (`withoutQuiz`). |
+
+Các tỷ lệ là số thập phân. `conversionRate` lấy số đơn hợp lệ chia cho số phiên xem trang. `repeatPurchaseRate` là tỷ lệ khách có ít nhất hai đơn trong kỳ trên số khách đã mua trong kỳ. `purchaseRate` chỉ tính phiên có sự kiện mua thành công trên số phiên xem trang.
+
+Ví dụ xem doanh thu serum theo tuần trong kỳ dữ liệu mẫu.
+
+```http
+GET /api/analytics/sales-trend?from=2026-06-21&to=2026-12-20&category=serum&interval=week
+Authorization: Bearer <access_token>
+```
 
 ## Lệnh thường dùng
 

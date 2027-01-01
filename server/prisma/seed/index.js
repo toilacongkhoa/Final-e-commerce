@@ -11,6 +11,7 @@ import { ean13 } from './ean13.js';
 import { seedCustomers } from './generate.js';
 import { seedActivity } from './activity.js';
 import { seedMarketing } from './simulation.js';
+import { refreshAnalytics } from '../../src/jobs/etl.js';
 
 const prisma = new PrismaClient();
 
@@ -73,6 +74,7 @@ async function main() {
 
   const vouchers = await seedMarketing(prisma);
   const { orderCount, eventCount } = await seedActivity(prisma, vouchers);
+  console.log('ETL Dashboard:', await refreshAnalytics(prisma));
   console.log('KOL, voucher, thanh toán, quiz, đăng nhập:', await Promise.all(
     [prisma.kol, prisma.voucher, prisma.payment, prisma.quizResult, prisma.loginAttempt].map((model) => model.count())
   ));

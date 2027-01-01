@@ -1,9 +1,8 @@
 // Chủ sở hữu: SV3. Mọi endpoint nhận chung bộ lọc ?from=&to=&category=&channel=&skin=
-// Mẫu: /kpi đã làm để làm khuôn cho các endpoint còn lại.
 import { Router } from 'express';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
-import { prisma } from '../../lib/prisma.js';
+import { reportFilter, kpi, salesTrend, funnel } from './aggregates.js';
+import { refreshAnalytics } from '../../jobs/etl.js';
 import { ah, notImplemented } from '../../lib/httpError.js';
 import { requireAuth, requireRole } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
@@ -11,51 +10,42 @@ import { validate } from '../../middlewares/validate.js';
 const router = Router();
 router.use(requireAuth, requireRole('ADMIN', 'STAFF'));
 
-export const filterSchema = z.object({
-  from: z.coerce.date().default(() => new Date(Date.now() - 90 * 86_400_000)),
-  to: z.coerce.date().default(() => new Date()),
-  category: z.string().optional(),
-  channel: z.string().optional(),
-  skin: z.enum(['DRY', 'OILY', 'COMBINATION', 'SENSITIVE', 'NORMAL']).optional(),
-});
+const day = 86400000;
+const localDate = (date) => new Date(new Date(+date + 7 * 3600000).toISOString().slice(0, 10));
+const dateInput = z.union([
+  z.string().date().transform((s) => new Date(s)),
+  z.string().datetime({ offset: true }).transform((s) => localDate(new Date(s))),
+]);
 
-router.get('/kpi', validate({ query: filterSchema }), ah(async (req, res) => {
-  const { from, to, channel } = req.valid.query;
-  // TODO(SV3): áp dụng bộ lọc category/skin (join order_items → products)
-  const channelSql = channel ? Prisma.sql`AND o.utm_source = ${channel}` : Prisma.empty;
-  const [row] = await prisma.$queryRaw`
-    SELECT COALESCE(SUM(o.total), 0) AS revenue,
-           COUNT(*) AS orders,
-           COALESCE(ROUND(AVG(o.total)), 0) AS aov,
-           COUNT(DISTINCT o.user_id) AS customers
-    FROM orders o
-    WHERE o.status IN ('PAID','SHIPPING','COMPLETED')
-      AND o.created_at BETWEEN ${from} AND ${to} ${channelSql}`;
-  const sessions = await prisma.$queryRaw`
-    SELECT COUNT(DISTINCT session_id) AS n FROM events
-    WHERE event_name = 'page_view' AND created_at BETWEEN ${from} AND ${to}`;
-  // MySQL trả SUM là Decimal, COUNT là BigInt: đổi hết sang Number trước khi trả JSON
-  const orders = Number(row.orders);
-  const n = Number(sessions[0].n);
-  res.json({
-    revenue: Number(row.revenue),
-    orders,
-    aov: Number(row.aov),
-    customers: Number(row.customers),
-    conversionRate: n ? orders / n : 0,
-  });
-}));
+export const filterSchema = z.object({
+  from: dateInput.optional(),
+  to: dateInput.optional(),
+  category: z.string().trim().max(191).refine((s) => !/^\d+$/.test(s) || Number(s) <= 2147483647).optional(),
+  channel: z.string().trim().toLowerCase().max(191).optional(),
+  skin: z.enum(['DRY', 'OILY', 'COMBINATION', 'SENSITIVE', 'NORMAL', 'UNKNOWN']).optional(),
+  interval: z.enum(['day', 'week']).default('day'),
+}).transform((q) => {
+  const to = q.to ?? localDate(new Date());
+  return { ...q, to, from: q.from ?? new Date(+to - 89 * day) };
+}).refine((q) => q.from <= q.to, { path: ['from'], message: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc' });
+
+for (const [path, report] of [['kpi', kpi], ['sales-trend', salesTrend], ['funnel', funnel]]) {
+  router.get('/' + path, validate({ query: filterSchema }), ah(async (req, res) => {
+    const query = req.valid.query;
+    res.json(await report(await reportFilter(query), query.interval));
+  }));
+}
 
 for (const [path, label] of [
-  ['sales-trend', 'xu hướng doanh thu'],
   ['sunburst', 'Sunburst loại da → vấn đề da → danh mục'],
-  ['funnel', 'phễu chuyển đổi'],
   ['kol-roi', 'ROI KOL'],
   ['repeat-cohort', 'cohort mua lặp lại'],
   ['traffic', 'nguồn traffic ra đơn'],
   ['security', 'giám sát an toàn'],
 ]) router.get(`/${path}`, notImplemented('SV3', label));
 
-router.post('/refresh', notImplemented('SV3', 'chạy lại ETL ghi bảng tổng hợp'));
+router.post('/refresh', ah(async (_req, res) => {
+  res.json({ counts: await refreshAnalytics() });
+}));
 
 export default router;
