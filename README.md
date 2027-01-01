@@ -2,7 +2,7 @@
 
 Website TMĐT Mỹ phẩm & Chăm sóc da tích hợp Skin Quiz.
 
-[Thiết kế, công nghệ và phân công](docs/final/THIET_KE_HE_THONG.md).
+[Thiết kế, công nghệ và phân công](docs/final/THIET_KE_HE_THONG.md)
 
 [Quy ước tạo nhánh, commit và mở PR](CONTRIBUTING.md)
 
