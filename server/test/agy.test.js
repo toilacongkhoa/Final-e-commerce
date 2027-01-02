@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { once } from 'node:events';
 import { expect, it } from 'vitest';
 import { env } from '../src/config/env.js';
@@ -12,7 +12,9 @@ it('uses agy for both stages, validates product IDs and falls back when offline'
   const dir = await mkdtemp(join(tmpdir(), 'glowlab-'));
   const saved = { AI_PROVIDER: env.AI_PROVIDER, AGY_SOCKET: env.AGY_SOCKET };
   env.AI_PROVIDER = 'agy';
-  env.AGY_SOCKET = join(dir, 'agy.sock');
+  env.AGY_SOCKET = process.platform === 'win32'
+    ? '\\\\.\\pipe\\' + basename(dir)
+    : join(dir, 'agy.sock');
   const prompts = [];
   const criteria = { ...emptyCriteria, primaryNeed: 'serum', budgetKnown: true, maxPriceVnd: 499999 };
   const server = createServer(async (req, res) => {
