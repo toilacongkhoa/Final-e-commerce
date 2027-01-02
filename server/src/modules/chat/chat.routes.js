@@ -1,3 +1,4 @@
+import { chatTrace, failureReason } from './trace.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { ah } from '../../lib/httpError.js';
@@ -66,37 +67,60 @@ async function candidates({ criteria, comparePrice }, history, userId, sessionId
   return { products: shortlist(data, criteria, profile, history, comparePrice), criteria, history, profile, comparePrice };
 }
 
-export async function advise(question, { products, profile, criteria, history = [], comparePrice }, model = getModel()) {
+export async function advise(question, { products, profile, criteria, history = [], comparePrice }, model = getModel(), trace) {
   if (!products.length) return { source: 'catalog', criteria, products: [],
     answer: comparePrice ? 'Chưa tìm thấy lựa chọn rẻ hơn sản phẩm đầu tiên với các tiêu chí hiện tại. Bạn muốn đổi loại sản phẩm không?' :
       'Chưa tìm được sản phẩm khớp các tiêu chí này. Bạn muốn đổi khoảng giá hay loại sản phẩm?' };
   if (model) {
+    trace?.step('model_start', { stage: 'answer', source: model.provider ?? 'gemini' });
     try {
       const context = products.map(p => ({
         productId: p.id, name: p.name, brand: p.brand.name, category: p.category.name,
         priceVnd: priceOf(p), concerns: p.concerns, skinTypes: p.skinTypes,
         ingredients: p.ingredients?.map(row => row.ingredient.name),
       }));
-      const parsed = response.parse(await generateJson(model, { question, history, criteria, profile, products: context }));
+      const parsed = response.parse(await generateJson(model, { question, history, criteria, profile, products: context }, trace?.traceId));
       const selected = [];
       for (const { productId, reason } of parsed.recommendations) {
         const item = products.find(p => p.id === productId);
-        if (!item || selected.some(p => p.id === productId)) throw new Error('Invalid recommendation');
+        if (!item || selected.some(p => p.id === productId)) {
+          throw Object.assign(new Error('Invalid recommendation'), { code: 'invalid_product' });
+        }
         selected.push({ ...item, reason });
       }
+      trace?.step('validated', { count: selected.length });
       return { source: model.provider ?? 'gemini', answer: parsed.reply, products: selected, criteria };
-    } catch { /* Không ghi câu hỏi hoặc khóa API vào nhật ký. */ }
+    } catch (error) {
+      trace?.step('fallback', { stage: 'answer', source: 'catalog', reason: failureReason(error) });
+    }
   }
   return { source: 'catalog', criteria, products: products.slice(0, 3),
     answer: 'Mình tìm được vài sản phẩm theo tiêu chí của bạn. Bạn có muốn lọc thêm theo hãng hoặc thành phần không?' };
 }
 
 export const chatRouter = Router();
-chatRouter.post('/', chatLimiter, optionalAuth, validate({ body }), ah(async (req, res) => {
+chatRouter.post('/', (req, res, next) => {
+  const trace = chatTrace(req.log);
+  res.locals.trace = trace;
+  res.set({ 'X-Chat-Trace-Id': trace.traceId, 'Cache-Control': 'no-store' });
+  trace.step('received');
+  res.once('finish', () => {
+    if (res.statusCode >= 400) trace.step('failed', { reason: 'http_' + res.statusCode });
+  });
+  next();
+}, chatLimiter, optionalAuth, validate({ body }), ah(async (req, res) => {
   const input = req.valid.body;
-  const result = await analyze(input);
-  res.set('Cache-Control', 'no-store');
-  if (result.answer) return res.json(result);
-  const context = await candidates(result, input.history, req.user?.id, input.sessionId);
-  res.json(await advise(input.question, context, result.source === 'catalog' ? null : getModel()));
+  const trace = res.locals.trace;
+  const result = await analyze(input, getModel('analysis'), trace);
+  let output = result;
+  if (result.answer) {
+    trace.step('direct_reply', { source: result.source });
+  } else {
+    trace.step('catalog_search');
+    const context = await candidates(result, input.history, req.user?.id, input.sessionId);
+    trace.step('shortlisted', { count: context.products.length });
+    output = await advise(input.question, context, result.source === 'catalog' ? null : getModel(), trace);
+  }
+  trace.step('completed', { source: output.source, count: output.products.length });
+  res.json({ ...output, traceId: trace.traceId, steps: trace.steps });
 }));

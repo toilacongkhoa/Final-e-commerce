@@ -40,7 +40,17 @@ process.umask(0o077);
 rmSync(socket, { force: true });
 createServer(async (req, res) => {
   if (req.method !== 'POST' || req.url !== '/chat') return res.writeHead(404).end();
-  if (busy >= 2) return res.writeHead(503).end();
+  const traceId = req.headers['x-chat-trace-id'];
+  const stage = req.headers['x-chat-stage'];
+  if (!/^[a-f0-9-]{36}$/.test(traceId) || !['analysis', 'answer'].includes(stage)) return res.writeHead(400).end();
+  const start = performance.now();
+  const log = (event, reason) => console.log(JSON.stringify({
+    traceId, stage, event, model, elapsedMs: Math.round(performance.now() - start), reason,
+  }));
+  if (busy >= 2) {
+    log('agy_failed', 'busy');
+    return res.writeHead(503, { 'X-Agy-Error': 'busy' }).end();
+  }
   busy++;
   try {
     const chunks = [];
@@ -50,10 +60,14 @@ createServer(async (req, res) => {
       if (bytes > 100 * 1024) return res.writeHead(413).end();
       chunks.push(chunk);
     }
+    log('agy_started');
     const output = await run(Buffer.concat(chunks).toString('utf8'));
+    log('agy_completed');
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(output));
-  } catch {
-    console.warn('agy unavailable or invalid JSON');
-    res.writeHead(502).end();
+  } catch (error) {
+    const reason = error instanceof SyntaxError ? 'invalid_json'
+      : error.killed || performance.now() - start >= 32000 ? 'timeout' : 'cli_error';
+    log('agy_failed', reason);
+    res.writeHead(502, { 'X-Agy-Error': reason }).end();
   } finally { busy--; }
 }).listen(socket);

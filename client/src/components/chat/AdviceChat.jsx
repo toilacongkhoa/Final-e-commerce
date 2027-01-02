@@ -9,6 +9,29 @@ import './AdviceChat.css';
 const examples = ['Serum cho da dầu', 'Kem dưỡng cho da khô', 'Son môi'];
 const budgets = ['Dưới 300k', 'Tối đa 500k', 'Không giới hạn'];
 
+function Trace({ message }) {
+  if (!message.traceId) return null;
+  const labels = {
+    received: 'Nhận câu hỏi', analysis_done: 'Đã phân tích nhu cầu',
+    catalog_search: 'Tìm trong danh mục', direct_reply: 'Trả lời trực tiếp',
+    fallback: 'Chuyển sang gợi ý từ danh mục', completed: 'Hoàn tất',
+  };
+  function label({ event, stage, count }) {
+    if (event === 'model_start') return stage === 'analysis' ? 'Gửi yêu cầu phân tích' : 'Gửi yêu cầu tư vấn';
+    if (event === 'shortlisted') return 'Lọc được ' + count + ' sản phẩm';
+    if (event === 'validated') return 'Đối chiếu ' + count + ' gợi ý với danh mục';
+    return labels[event] ?? event;
+  }
+  const source = message.source === 'catalog' ? 'Danh mục' : message.source;
+  return <details className="advice-trace">
+    <summary>{message.failed ? 'Mã tra cứu' : 'Các bước xử lý · ' + source}</summary>
+    <ol>{message.steps?.map((step, i) => (
+      <li key={i}><span>{label(step)}</span><time>{(step.elapsedMs / 1000).toFixed(2)} s</time></li>
+    ))}</ol>
+    <small>Mã tra cứu <code>{message.traceId}</code></small>
+  </details>;
+}
+
 export default function AdviceChat({ onClose }) {
   const { question, setQuestion, messages, criteria, pending, ask, clear } = useContext(ChatContext);
   const history = useRef(null);
@@ -58,6 +81,7 @@ export default function AdviceChat({ onClose }) {
                   {p.reason && <small>{p.reason}</small>}</span>↗
               </Link>
             ))}
+            <Trace message={message} />
           </div>
         ))}
         {pending && <p role="status">Đang tư vấn…</p>}

@@ -79,7 +79,7 @@ export function getModel(stage = 'answer') {
   const analysis = stage === 'analysis';
   const prompt = analysis ? ANALYSIS_PROMPT : SYSTEM_PROMPT;
   const schema = analysis ? analysisSchema : answerSchema;
-  if (env.AI_PROVIDER === 'agy') return { provider: 'agy', prompt, schema };
+  if (env.AI_PROVIDER === 'agy') return { provider: 'agy', stage, prompt, schema };
   if (!env.GEMINI_API_KEY) return null;
   return new GoogleGenerativeAI(env.GEMINI_API_KEY).getGenerativeModel({
     model: env.GEMINI_MODEL,
@@ -91,8 +91,8 @@ export function getModel(stage = 'answer') {
   });
 }
 
-export async function generateJson(model, input) {
-  if (model.provider === 'agy') return askAgy(model.prompt, model.schema, input);
+export async function generateJson(model, input, traceId) {
+  if (model.provider === 'agy') return askAgy(model.prompt, model.schema, input, traceId, model.stage);
   const result = await model.generateContent(JSON.stringify(input), { timeout: 15000 });
   return JSON.parse(result.response.text());
 }

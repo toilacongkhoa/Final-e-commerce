@@ -1,3 +1,4 @@
+import { failureReason } from './trace.js';
 import { z } from 'zod';
 import { categories, needs, skins, generateJson, getModel } from '../../services/gemini.js';
 
@@ -54,15 +55,21 @@ function localAnalysis(question, previous) {
   return { action: 'search', criteria, reply: '' };
 }
 
-export async function analyze({ question, history = [], previousCriteria = emptyCriteria }, model = getModel('analysis')) {
+export async function analyze({ question, history = [], previousCriteria = emptyCriteria }, model = getModel('analysis'), trace) {
   let result;
   if (model) {
+    trace?.step('model_start', { stage: 'analysis', source: model.provider ?? 'gemini' });
     try {
-      result = analysis.parse(await generateJson(model, { question, history, previousCriteria }));
-    } catch { /* Giữ tiêu chí cũ khi dịch vụ không phản hồi đúng định dạng. */ }
+      result = analysis.parse(await generateJson(model, { question, history, previousCriteria }, trace?.traceId));
+    } catch (error) {
+      trace?.step('fallback', { stage: 'analysis', source: 'catalog', reason: failureReason(error) });
+    }
+  } else {
+    trace?.step('fallback', { stage: 'analysis', source: 'catalog', reason: 'not_configured' });
   }
   const source = result ? (model.provider ?? 'gemini') : 'catalog';
   result ??= localAnalysis(question, previousCriteria);
+  trace?.step('analysis_done', { source });
   const { action, criteria, reply } = result;
   const stop = (answer, state = criteria) => ({ source, answer, criteria: state, products: [] });
   if (action === 'out_of_scope') return stop(reply || 'Mình chỉ hỗ trợ tư vấn mỹ phẩm GlowLab.', previousCriteria);

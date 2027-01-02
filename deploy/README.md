@@ -48,3 +48,23 @@ Trường `source` trong phản hồi `POST /api/chat` cho biết nguồn trả 
 Chạy `npm test` ở thư mục gốc để kiểm tra các dịch vụ và API. Kịch bản `server/scripts/sandbox-e2e.mjs` dành riêng cho MySQL thử nghiệm đã nạp dữ liệu mẫu tại `127.0.0.1`, tên cơ sở dữ liệu `glowlab_qa`. Kịch bản tạo đơn thử, thay đổi tồn kho và ghi nhận doanh thu mô phỏng.
 
 Dùng tệp môi trường QA riêng có các biến `SEED_CUSTOMER` và `SEED_ADMIN` khớp dữ liệu đã nạp. Đặt `VNPAY_TMN_CODE=TESTCODE`, khóa thử ngẫu nhiên, `VNPAY_SANDBOX_CHECK=false`, `APP_URL=http://127.0.0.1:18517` và Return URL tương ứng. Chạy `node --env-file=.env.qa server/scripts/sandbox-e2e.mjs`. Kịch bản không gọi cổng VNPAY và không xác nhận trạng thái phê duyệt merchant.
+
+## Tra cứu các bước xử lý AI
+
+Tại [Tư vấn](https://final-e-commerce.kthinkerlab.com/tu-van), mở **Các bước xử lý** dưới câu trả lời. Mốc thời gian tính từ lúc API nhận yêu cầu. Mỗi lượt có một mã UUID riêng. API trả mã này trong `traceId` và header `X-Chat-Trace-Id`. Khi dịch vụ phản hồi lỗi, dùng mã trong header để tra cứu.
+
+Để xem trực tiếp các bước trên máy chủ, chạy lệnh sau trong thư mục ứng dụng.
+
+```sh
+docker compose -f compose.sandbox.yml logs --since 5m -f api | grep --line-buffered -F 'chat.step'
+```
+
+Để tra một lượt cụ thể, thay giá trị của `trace` bằng mã trong giao diện.
+
+```sh
+trace='eff5492f-eac4-435d-b02b-24d800bde8d8'
+docker compose -f compose.sandbox.yml logs --since 24h api | grep -F -- "$trace"
+journalctl --user -u glowlab-agy --since '24 hours ago' -o cat --no-pager | grep -F -- "$trace"
+```
+
+Nhật ký API ghi thời gian cộng dồn theo mili giây, số sản phẩm đã lọc và số gợi ý đã đối chiếu. Nhật ký dịch vụ agy ghi riêng thời lượng từng lần chạy `analysis` và `answer`. Khi không đủ tiêu chí, chatbot có thể trả lời ngay ở bước `direct_reply`. Sự kiện `fallback` kèm mã lỗi trên máy chủ giúp phân biệt hết thời gian, lỗi định dạng, dịch vụ bận và sản phẩm không hợp lệ. Nhật ký bước của ứng dụng không chứa câu hỏi, câu trả lời, hồ sơ da, khóa hoặc token. Nhật ký do bản thân Antigravity CLI quản lý tách biệt với các sự kiện này.

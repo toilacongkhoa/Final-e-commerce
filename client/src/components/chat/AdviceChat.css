@@ -75,3 +75,9 @@
 @media print {
   .store-button.advice-launcher, .advice-dialog { display: none; }
 }
+.advice-trace { margin-top: 12px; color: var(--color-brand-700); font-size: 13px; }
+.advice-trace summary { cursor: pointer; font-weight: 600; }
+.advice-trace ol { padding: 8px 0; margin: 0; }
+.advice-trace li { display: flex; justify-content: space-between; gap: 16px; padding-block: 3px; }
+.advice-trace time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.advice-trace code { user-select: all; }

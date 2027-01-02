@@ -25,10 +25,12 @@ export default function ChatProvider({ children }) {
         question: message, sessionId: getSessionId(), history, previousCriteria: criteria,
       });
       setCriteria(data.criteria);
-      setMessages(list => [...list, { text: data.answer, products: data.products }].slice(-20));
+      setMessages(list => [...list, {
+        text: data.answer, products: data.products, source: data.source, traceId: data.traceId, steps: data.steps,
+      }].slice(-20));
       track('chat_message', { source: data.source, suggestions: data.products.length });
     } catch (err) {
-      setMessages(list => [...list, { text: errorMessage(err), failed: true }]);
+      setMessages(list => [...list, { text: errorMessage(err), failed: true, traceId: err.response?.headers?.['x-chat-trace-id'] }]);
       setQuestion(current => current || message);
     } finally {
       setPending(false);
