@@ -8,6 +8,7 @@ import { ah } from '../../lib/httpError.js';
 import { optionalAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
 import { prisma } from '../../lib/prisma.js';
+import { needsZoneQuestion, ZONE_QUESTION } from '../../../../shared/quizFollowUp.mjs';
 
 const router = Router();
 
@@ -22,12 +23,14 @@ const submitSchema = z.object({
   sessionId: z.string().min(8).max(64),
   answers: z.object({
     ...Object.fromEntries(QUESTIONS.filter(q => !q.multiple).map(q => [q.id, z.enum(q.options.map(o => o.id))])),
+    oilZone: z.enum(ZONE_QUESTION.options.map(({ id }) => id)).optional(),
     concerns: z.array(z.enum(CONCERN_IDS)).max(6).default([]).transform(values => [...new Set(values)]),
   }).strict(),
 });
 
 router.post('/submit', optionalAuth, validate({ body: submitSchema }), ah(async (req, res) => {
-  const { sessionId, answers } = req.valid.body;
+  const { sessionId, answers: { oilZone, ...baseAnswers } } = req.valid.body;
+  const answers = oilZone && needsZoneQuestion(baseAnswers) ? { ...baseAnswers, oilZone } : baseAnswers;
   const result = scoreQuiz(answers);
 
   const routine = await recommend(prisma, result);
