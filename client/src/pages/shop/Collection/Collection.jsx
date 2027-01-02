@@ -6,6 +6,7 @@ import Seo from '../../../components/Seo';
 import useProductFilters from '../../../hooks/useProductFilters';
 import { useProducts } from '../../../hooks/useProducts';
 import { SHOP_CATEGORIES, SHOP_GROUPS } from '../../../lib/catalog';
+import NotFound from '../NotFound';
 import CollectionBanner from './CollectionBanner';
 import './Collection.css';
 
@@ -17,10 +18,13 @@ const promotions = [
 
 export default function Collection() {
   const { compact, setCompact } = useOutletContext();
-  const { filters, updateFilter, clearFilters } = useProductFilters();
+  const { filters, updateFilter, clearFilters, filtered, pageLink } = useProductFilters();
   const { category, q, skin, concern, page } = filters;
   const { data, isPending, isError, refetch } = useProducts(filters);
-  const categoryName = [...SHOP_GROUPS, ...SHOP_CATEGORIES].find(({ slug }) => slug === category)?.name;
+  if (data && ((category && data.category === null) || (!filtered && page > 1 && page > data.pages))) {
+    return <NotFound />;
+  }
+  const categoryName = data?.category?.name ?? [...SHOP_GROUPS, ...SHOP_CATEGORIES].find(({ slug }) => slug === category)?.name;
   const title = q ? `Kết quả cho “${q}”` : categoryName ?? 'Tất cả sản phẩm';
   // Chèn một ô giới thiệu cho mỗi 8 sản phẩm trên trang đầu khi duyệt danh mục.
   const showPromotions = page === 1 && !q && !skin && !concern;
@@ -28,7 +32,7 @@ export default function Collection() {
 
   return (
     <>
-      <Seo title={title} />
+      {(!category || data?.category) && <Seo category={data?.category} total={data?.total} />}
       <CollectionBanner title={title} category={category} />
       <ProductFilter
         filters={filters} updateFilter={updateFilter} clearFilters={clearFilters} total={data?.total}
@@ -52,9 +56,9 @@ export default function Collection() {
       )}
       {data?.pages > 1 && (
         <nav className="store-pagination mt-10 flex items-center justify-center gap-5" aria-label="Phân trang">
-          <Button disabled={page <= 1} onClick={() => updateFilter('page', page - 1)}>Trang trước</Button>
+          <Button {...(page > 1 ? pageLink(page - 1) : { disabled: true })}>Trang trước</Button>
           <span>Trang {page} / {data.pages}</span>
-          <Button disabled={page >= data.pages} onClick={() => updateFilter('page', page + 1)}>Trang sau</Button>
+          <Button {...(page < data.pages ? pageLink(page + 1) : { disabled: true })}>Trang sau</Button>
         </nav>
       )}
     </>

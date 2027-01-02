@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Feedback from './components/ui/Feedback';
+import Seo from './components/Seo';
 import ShopLayout from './components/layout/ShopLayout';
 import Home from './pages/shop/Home/Home';
 import Collection from './pages/shop/Collection/Collection';
@@ -64,9 +65,9 @@ export default function App() {
           <Route path="gio-hang" element={<Cart />} />
           <Route path="thanh-toan" element={<Checkout />} />
           <Route path="verify/:code" element={<VerifyInvoice />} />
-          <Route path="thanh-toan/ket-qua" element={<OrderDetail result />} />
+          <Route path="thanh-toan/ket-qua" element={<><Seo title="Kết quả thanh toán" /><OrderDetail result /></>} />
           <Route path="don-hang" element={<Account historyOnly />} />
-          <Route path="don-hang/:code" element={<OrderDetail />} />
+          <Route path="don-hang/:code" element={<><Seo title="Chi tiết đơn hàng" /><OrderDetail /></>} />
           <Route path="quen-mat-khau" element={<Password key="forgot" />} />
           <Route path="doi-mat-khau" element={<Password change key="change" />} />
           <Route path="dang-nhap" element={<Auth key="login" />} />
@@ -78,7 +79,7 @@ export default function App() {
           <Route path="tai-khoan" element={<Account />} />
           <Route path="*" element={<NotFound />} />
         </Route>
-        <Route path="admin" element={<RequireRole roles={['ADMIN', 'STAFF']}><AdminLayout /></RequireRole>}>
+        <Route path="admin" element={<RequireRole roles={['ADMIN', 'STAFF']}><Seo title="Quản trị" /><AdminLayout /></RequireRole>}>
           <Route index element={<Dashboard />} />
           <Route path=":section" element={<Management />} />
         </Route>

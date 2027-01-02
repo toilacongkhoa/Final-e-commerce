@@ -42,7 +42,7 @@ function ProductOverview({ product, group }) {
 
   return (
     <article className="store-detail">
-      <Seo title={`${product.name} | ${product.brand.name}`} description={product.description?.slice(0, 155)} />
+      <Seo product={product} />
       <div className="detail-top">
         <Gallery key={product.id} product={product} photos={photos} />
         <PurchasePanel {...purchase} setQuantity={setQuantity} />

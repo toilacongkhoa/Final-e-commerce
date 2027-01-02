@@ -5,7 +5,6 @@ import { useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { readOrders } from '../../lib/demoOrders';
 import { useAuth } from '../../store/auth';
 import Button from '../../components/ui/Button';
-import Seo from '../../components/Seo';
 import Modal from '../../components/ui/Modal';
 import { getProduct } from '../../services/product.service';
 import { vnd } from '../../lib/format';
@@ -97,7 +96,6 @@ export default function OrderDetail({ result }) {
   );
   return (
     <section className="gl-flow gl-order">
-      <Seo title={`Đơn hàng ${order.ref}`} />
       <div className="gl-columns">
         <div className="gl-form">
           <p className="gl-label">{order.ref} · {new Date(order.date).toLocaleDateString('vi-VN')}</p>

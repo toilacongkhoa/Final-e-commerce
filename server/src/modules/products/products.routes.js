@@ -1,5 +1,6 @@
 // Chủ sở hữu: SV1. Tìm kiếm & lọc đa tiêu chí, chi tiết, tra cứu barcode.
 import { cardSelect } from './card.js';
+import { categoryFilter, findCategory } from './category.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
@@ -33,17 +34,18 @@ router.get('/', validate({ query: listQuery }), ah(async (req, res) => {
   const where = {
     status: 'ACTIVE',
     ...(q && { OR: [{ name: { contains: q } }, { description: { contains: q } }] }),
-    ...(category && { category: { OR: [{ slug: category }, { parent: { slug: category } }] } }),
+    ...categoryFilter(category),
     ...(brand && { brand: { slug: brand } }),
     ...(skin && { skinTypes: { array_contains: [skin] } }),
     ...(concern && { concerns: { array_contains: [concern] } }),
     ...((min != null || max != null) && { price: { gte: min, lte: max } }),
   };
-  const [items, total] = await prisma.$transaction([
+  const [items, total, categoryInfo] = await prisma.$transaction([
     prisma.product.findMany({ where, select: cardSelect, orderBy: SORTS[sort], skip: (page - 1) * limit, take: limit }),
     prisma.product.count({ where }),
+    ...(category ? [findCategory(category)] : []),
   ]);
-  res.json({ items, total, page, pages: Math.ceil(total / limit) });
+  res.json({ items, total, page, pages: Math.ceil(total / limit), category: categoryInfo });
 }));
 
 router.get('/barcode/:code', validate({ params: z.object({ code: z.string().regex(/^\d{8,14}$/) }) }), ah(async (req, res) => {

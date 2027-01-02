@@ -19,7 +19,7 @@ import analyticsRoutes from './modules/analytics/analytics.routes.js';
 import { cartRouter, ordersRouter, vouchersRouter } from './modules/checkout/checkout.routes.js';
 import { invoiceRouter, verifyRouter } from './modules/invoices/invoices.js';
 import { chatRouter } from './modules/chat/chat.routes.js';
-import { ingredientsRouter } from './modules/stubs/index.js';
+import { ingredientsRouter } from './modules/ingredients/ingredients.routes.js';
 import { prisma } from './lib/prisma.js';
 
 export function createApp() {

@@ -137,7 +137,7 @@ export default function SkinQuiz() {
   const complete = questions.every(({ id, multiple }) => multiple || answers[id]);
   return (
     <section className="gl-split gl-quiz" ref={section}>
-      <Seo title="Skin Quiz · Tìm hiểu làn da" description="Trả lời 8 câu hỏi để tìm sản phẩm theo loại da." />
+      <Seo />
       <div className="quiz-photo">
         <img key={photo} src={'/storefront/' + photo + '.webp'} alt="" />
         <div>

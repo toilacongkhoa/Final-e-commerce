@@ -13,7 +13,7 @@ export default function Home() {
   const campaign = campaigns.find(([slug]) => slug === params.get('utm_campaign'));
   return (
     <>
-      <Seo description="Khám phá mỹ phẩm và tìm routine chăm sóc phù hợp với làn da của bạn qua Skin Quiz của GlowLab." />
+      <Seo />
       <HeroBanner />
       {campaign && (
         <Link className="store-wrap collection-announcement block mt-6" to="/san-pham">

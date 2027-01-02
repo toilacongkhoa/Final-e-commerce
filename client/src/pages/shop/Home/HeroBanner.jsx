@@ -125,7 +125,7 @@ export default function HeroBanner() {
             hidden={position !== index && position !== moving?.from}>
             <div className="hero-pack">
               <img src={`/storefront/hero/${id}_cut.webp`} alt="" draggable={false}
-                decoding="async" fetchPriority={position === 0 ? 'high' : 'low'} />
+                decoding="async" fetchpriority={position === 0 ? 'high' : 'low'} />
             </div>
           </div>
         ))}

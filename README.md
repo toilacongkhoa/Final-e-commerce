@@ -33,6 +33,12 @@ npm run db:setup
 
 Phần gửi email (xác nhận đơn, nhắc giỏ hàng, nhắc mua lại) **chưa triển khai**: thiết kế ở mục 6.4 của tài liệu thiết kế.
 
+## Kiểm tra SEO
+
+Chạy `npm run build -w client`, sau đó khởi động lại API (`docker compose restart api` nếu dùng Docker). Mở [trang Serum trên Express](http://localhost:8080/danh-muc/serum) và xem mã nguồn HTML để kiểm tra tiêu đề, mô tả, canonical, ảnh chia sẻ và JSON-LD trước khi React chạy. Cổng 5173 dùng Vite để phát triển giao diện, chỉ cập nhật các thẻ sau khi chạy JavaScript.
+
+Khi triển khai, đặt `APP_URL` trong môi trường máy chủ thành địa chỉ HTTPS công khai của cửa hàng. Giữ thư mục `shared/` cùng cấp với `client/` và `server/`. Chuyển các yêu cầu trang HTML, `/robots.txt` và `/sitemap.xml` tới Express để phục vụ đúng nội dung và mã HTTP. Kiểm tra một đường dẫn sai trả 404 và đối chiếu tên miền trong sitemap trước khi gửi sitemap lên Google Search Console.
+
 ## Kiểm tra đơn COD
 
 MySQL 8.4 chạy trong Docker. Không cần cài MySQL Server hoặc Workbench trên Windows. Với database đã có dữ liệu, khi khởi động lại container API, Prisma chạy `migrate deploy` để cập nhật bảng. Không chạy lại `db:setup` nếu cần giữ dữ liệu.

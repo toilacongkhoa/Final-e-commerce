@@ -19,8 +19,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Tách echarts ra chunk riêng để trang shop tải nhanh (điểm Lighthouse)
-        manualChunks: { echarts: ['echarts', 'echarts-for-react'] },
+        // Tách React khỏi biểu đồ để trang shop không phải tải cả ECharts.
+        manualChunks: { react: ['react', 'react-dom', 'react-router-dom'] },
       },
     },
   },
