@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { editorialImage, productImage, shadeGroupFor } from '../../lib/catalog';
+import { productImage, shadeGroupFor } from '../../lib/catalog';
 import { SKIN_LABEL, vnd } from '../../lib/format';
 import Button from '../ui/Button';
 import FavoriteButton from './FavoriteButton';
@@ -15,7 +15,7 @@ export function ProductPlaceholder() {
   );
 }
 
-export default function ProductCard({ product, preview = editorialImage(product), collection = false }) {
+export default function ProductCard({ product, preview = null, collection = false }) {
   const image = productImage(product);
   const { addToCart } = useOutletContext();
   const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ export default function ProductCard({ product, preview = editorialImage(product)
   function showOptions(event) {
     trigger.current = event.currentTarget;
     setVisited(true);
-    setShowPreview(true);
+    if (preview) setShowPreview(true);
     setOpen(true);
   }
   const price = vnd(product.salePrice ?? product.price);
@@ -36,12 +36,12 @@ export default function ProductCard({ product, preview = editorialImage(product)
 
   return (
     <article className={collection ? 'store-product-card collection-card' : 'store-product-card'}
-      data-open={open} data-preview-ready={loadedPreview === preview}
+      data-open={open} data-preview-ready={Boolean(preview && loadedPreview === preview)}
       onPointerEnter={(event) => {
-        if (event.pointerType !== 'touch') setShowPreview(true);
+        if (preview && event.pointerType !== 'touch') setShowPreview(true);
       }}
       onFocus={(event) => {
-        if (event.target.matches(':focus-visible')) setShowPreview(true);
+        if (preview && event.target.matches(':focus-visible')) setShowPreview(true);
       }}>
       <Link to={`/san-pham/${product.slug}`} tabIndex={open ? -1 : 0}>
         <p className="collection-brand">{product.brand?.name}</p>
@@ -59,7 +59,7 @@ export default function ProductCard({ product, preview = editorialImage(product)
           </span>
           <span className="collection-skin">{product.skinTypes.map((type) => SKIN_LABEL[type]).join(' · ')}</span>
         </div>
-        {showPreview && (
+        {showPreview && preview && (
           <div className="store-product-alt">
             <img key={preview} src={preview} alt="" decoding="async"
               onLoad={() => setLoadedPreview(preview)} onError={() => setLoadedPreview(null)} />

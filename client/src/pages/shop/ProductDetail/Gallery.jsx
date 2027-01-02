@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { productGallery } from '../../../lib/catalog';
+import { shadeTexture } from '../../../lib/catalog';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { A11y } from 'swiper/modules';
 import 'swiper/css';
@@ -34,7 +34,7 @@ export default function Gallery({ product, photos }) {
           ))}
         </div>
       )}
-      {photos.some((photo) => photo.illustration) && <figcaption>Ảnh minh họa</figcaption>}
+      {photos.some((photo) => photo.illustration || photo.editorial) && <figcaption>Ảnh minh họa</figcaption>}
     </figure>
   );
 }
@@ -68,11 +68,8 @@ export function ShadeComparison({ product, shades }) {
         onSlideChange={(instance) => setIndex(instance.activeIndex)}>
         {shades.map((shade) => (
           <SwiperSlide key={shade.slug}>
-            <div className="detail-triptych">
-              {productGallery(shade.product).slice(0, 3).map(({ url, alt }, i) => (
-                <img key={url + i} loading="lazy" src={url} alt={alt ?? shade.name} />
-              ))}
-            </div>
+            <img className="detail-shade-photo" loading="lazy" src={shadeTexture(shade)}
+              alt={`Vệt son minh họa màu ${shade.name.toLowerCase()}`} />
           </SwiperSlide>
         ))}
       </Swiper>

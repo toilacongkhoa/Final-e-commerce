@@ -11,9 +11,9 @@ import CollectionBanner from './CollectionBanner';
 import './Collection.css';
 
 const promotions = [
-  { index: 0, path: '/skin-quiz', image: 'skin-quiz', title: 'Hiểu làn da của bạn.', link: 'Làm Skin Quiz' },
+  { index: 0, path: '/skin-quiz', image: 'editorial/cheek-window', title: 'Hiểu làn da của bạn.', link: 'Làm Skin Quiz' },
   { index: 4, path: '/san-pham?concern=dehydration', image: 'routine', title: 'Dưỡng ẩm mỗi ngày.', link: 'Khám phá sản phẩm' },
-  { index: 7, path: '/danh-muc/son-moi', image: 'lip-3', title: 'Sắc môi tự nhiên.', link: 'Xem son môi' },
+  { index: 7, path: '/danh-muc/son-moi', image: 'editorial/lip-soft', title: 'Sắc môi tự nhiên.', link: 'Xem son môi' },
 ];
 
 export default function Collection() {

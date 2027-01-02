@@ -3,5 +3,5 @@ export const cardSelect = {
   skinTypes: true, concerns: true, stock: true,
   brand: { select: { name: true, slug: true } },
   category: { select: { name: true, slug: true } },
-  images: { select: { url: true, alt: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
+  images: { select: { url: true, alt: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], take: 2 },
 };

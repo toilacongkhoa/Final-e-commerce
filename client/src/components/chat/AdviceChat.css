@@ -61,7 +61,7 @@
     padding: 9px 14px;
     font-size: 13px;
   }
-  .advice-launcher[data-inline="true"] { position: static; align-self: flex-end; margin: 0 12px 16px; }
+  .advice-launcher[data-inline="true"] { position: relative; inset: auto; align-self: flex-end; margin: 0 12px 16px; }
   .storefront:has(.advice-launcher[data-inline="true"]) > footer { padding-bottom: 24px; }
   .advice-dialog .advice-chat { gap: 10px; }
   .advice-chat .gl-row { gap: 8px; }

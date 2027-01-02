@@ -27,5 +27,13 @@ export async function recommend(db, profile) {
     where: { ...eligible(profile), category: { slug: { in: steps.map(s => s.slug) } } }, select: cardSelect,
   });
   const ranked = rank(products, profile.concerns);
-  return steps.map(step => ({ ...step, items: ranked.filter(p => p.category.slug === step.slug).slice(0, 24) }));
+  return steps.map(step => {
+    const matches = ranked.filter(product => product.category.slug === step.slug);
+    const items = matches.slice(0, 24);
+    const cheapest = matches.reduce((best, product) =>
+      (product.salePrice ?? product.price) < (best.salePrice ?? best.price) ? product : best, matches[0]);
+    // Giữ lựa chọn giá thấp nhất nếu nó nằm ngoài các món ưu tiên theo loại da.
+    if (cheapest && !items.includes(cheapest)) items.push(cheapest);
+    return { ...step, items };
+  });
 }

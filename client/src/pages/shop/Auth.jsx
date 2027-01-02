@@ -36,7 +36,8 @@ export default function Auth({ signup = false }) {
   return (
     <section className="gl-split gl-auth">
       <Seo title={title} />
-      <div className="gl-visual"><img className="store-zoom" src={signup ? '/storefront/edit-glow.webp' : '/storefront/edit-serum.webp'} alt="" /></div>
+      <div className="gl-visual"><img className="store-zoom"
+        src={signup ? '/storefront/editorial/shoulder-linen.webp' : '/storefront/editorial/gel-macro.webp'} alt="" /></div>
       <div className="gl-pane">
         <form className="gl-form" onSubmit={submit}>
           <p className="gl-label">GlowLab · Tài khoản</p>

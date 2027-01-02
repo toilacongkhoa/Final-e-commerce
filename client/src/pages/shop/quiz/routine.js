@@ -18,3 +18,32 @@ export function visibleSteps(data, { day = true, simple, selected = {}, excluded
       included: !excluded.includes(step.slug),
     }));
 }
+
+function cheapest(items) {
+  return items.reduce((best, item) => priceOf(item) < priceOf(best) ? item : best, items[0]);
+}
+
+export function budgetPlan(steps, budget) {
+  const withPrices = steps.map(step => ({ ...step, product: cheapest(step.items), included: false }));
+  const core = withPrices.filter(step => !step.optional && step.product);
+  const minimum = core.reduce((sum, step) => sum + priceOf(step.product), 0);
+  const optional = withPrices.filter(step => step.optional && step.product);
+  const order = budget < minimum ? core : [...core, ...optional];
+  let remaining = budget;
+
+  // Đặt trước món rẻ nhất cho mỗi bước cơ bản trước khi thêm bước phụ hoặc nâng cấp.
+  for (const step of order) {
+    const price = priceOf(step.product);
+    if (price > remaining) continue;
+    step.included = true;
+    remaining -= price;
+  }
+  for (const step of order) {
+    if (!step.included) continue;
+    const allowance = priceOf(step.product) + remaining;
+    const preferred = step.items.find(item => priceOf(item) <= allowance);
+    remaining = allowance - priceOf(preferred);
+    step.product = preferred;
+  }
+  return { steps: withPrices, minimum };
+}

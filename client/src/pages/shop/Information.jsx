@@ -41,7 +41,7 @@ function Questions() {
 }
 
 const pages = {
-  'gioi-thieu': ['Về GlowLab', 'skin-quiz'],
+  'gioi-thieu': ['Về GlowLab', 'editorial/shoulder-linen'],
   faq: ['Câu hỏi thường gặp', 'edit-moisturizer'],
   'chinh-sach': ['Chính sách', 'routine'],
 };

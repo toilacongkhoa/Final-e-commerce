@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom';
 import { SKIN_LABEL, CONCERN_LABEL } from '../../../lib/format';
-import { responseText, details } from './quizDetails';
+import { details } from './quizDetails';
 
 function ScoreExplanation({ result }) {
   const { score, skinType } = result;
   if (!score) return null;
   const highest = Math.max(...Object.values(score), 1);
-  const balanced = skinType === 'COMBINATION' && score.DRY > 0 && score.OILY > 0 && Math.abs(score.DRY - score.OILY) < 2;
+  const balanced = result.balanced ?? (
+    skinType === 'COMBINATION' && score.DRY > 0 && score.OILY > 0 && Math.abs(score.DRY - score.OILY) < 2
+  );
   return (
     <details className="quiz-scores">
-      <summary>Vì sao có kết quả này?</summary>
+      <summary>Xem điểm từng loại da</summary>
       <p>Mỗi câu trả lời cộng điểm cho các nhóm da tương ứng. Điểm dưới đây chỉ dùng để so sánh trong bài quiz này.</p>
       {Object.entries(SKIN_LABEL).map(([key, label]) => (
         <div key={key} className="quiz-score" data-match={key === skinType}>
@@ -27,25 +29,33 @@ function ScoreExplanation({ result }) {
 
 export default function SkinProfile({ questions, answers, result, edit, reset }) {
   const { skinType, sensitive, concerns } = result;
+  const evidence = result.evidence ?? ['q1', 'q4'].map((questionId) => ({
+    questionId, optionId: answers[questionId],
+  }));
+  const observations = evidence.flatMap(({ questionId, optionId }) => {
+    const question = questions.find(({ id }) => id === questionId);
+    const option = question?.options.find(({ id }) => id === optionId);
+    return option ? [{ questionId, text: option.text }] : [];
+  });
   return (
     <section className="quiz-profile">
       <div className="quiz-cover">
-        <img src="/storefront/skin-quiz.webp" alt="" />
-        <div>
-          <p className="gl-label">Kết quả Skin Quiz</p>
-          <h1 className="store-heading" tabIndex={-1}>{SKIN_LABEL[skinType]}</h1>
-        </div>
+        <p className="gl-label">Kết quả Skin Quiz</p>
+        <h1 className="store-heading" tabIndex={-1}>{SKIN_LABEL[skinType]}</h1>
       </div>
       <div className="quiz-summary">
         {(concerns.length > 0 || sensitive) && <div className="quiz-tags">
           {sensitive && <span>Dễ kích ứng</span>}
           {concerns.map((key) => <span key={key}>{CONCERN_LABEL[key]}</span>)}
         </div>}
-        <dl>
-          {questions.filter((q) => ['q1', 'q4'].includes(q.id)).map((q) => (
-            <div key={q.id}><dt>{details[q.id].topic}</dt><dd>{responseText(q, answers)}</dd></div>
-          ))}
-        </dl>
+        {observations.length > 0 && <div className="quiz-observations">
+          <h2>{result.evidence ? 'Vì sao ra kết quả này?' : 'Câu trả lời của bạn'}</h2>
+          <dl>
+            {observations.map(({ questionId, text }) => (
+              <div key={questionId}><dt>{details[questionId].topic}</dt><dd>{text}</dd></div>
+            ))}
+          </dl>
+        </div>}
         {sensitive && <p>GlowLab đã lọc bỏ các món có thành phần được đánh dấu dễ gây kích ứng trong danh mục.</p>}
         <ScoreExplanation result={result} />
         <div className="gl-row">

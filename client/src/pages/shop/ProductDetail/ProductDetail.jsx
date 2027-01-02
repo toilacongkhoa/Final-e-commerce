@@ -24,7 +24,7 @@ function ProductOverview({ product, group }) {
   const related = data?.items.filter((item) =>
     item.id !== product.id && !group.some((option) => option.slug === item.slug)
   ).slice(0, 8) ?? [];
-  const previews = editorialPreviews(related);
+  const previews = editorialPreviews(related, photos.map(({ url }) => url));
   const reviewKey = 'gl_reviews_' + owner + '_' + product.slug;
   const [changes, update] = useState({});
   const local = changes[reviewKey] ?? JSON.parse(sessionStorage.getItem(reviewKey) ?? '[]');
@@ -50,7 +50,7 @@ function ProductOverview({ product, group }) {
       {shades.length > 1 && shades.every((shade) => shade.image) && (
         <ShadeComparison product={product} shades={shades} />
       )}
-      <ProductStory key={`story-${product.id}`} product={product} photos={photos} />
+      <ProductStory key={`story-${product.id}`} product={product} />
       {related.length > 0 && (
         <section className="store-section" aria-label="Sản phẩm cùng loại">
           <Carousel className="store-product-rail" items={related} label="Sản phẩm"

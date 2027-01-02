@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useProducts } from '../../../hooks/useProducts';
-import { editorialPreviews, SHOP_GROUPS } from '../../../lib/catalog';
+import { editorialPreviews, homeCategoryImages, homeSkinImages, SHOP_GROUPS } from '../../../lib/catalog';
 import Carousel from '../../../components/ui/Carousel';
 import ProductCard, { ProductPlaceholder } from '../../../components/product/ProductCard';
 
 const loadingCards = Array.from({ length: 4 }, (_, id) => ({ id }));
+const reservedImages = [...Object.values(homeCategoryImages), ...Object.values(homeSkinImages)];
 
 const collections = [
   { slug: '', name: 'Nổi bật' },
@@ -17,7 +18,7 @@ export default function FeaturedProducts() {
   const [category, setCategory] = useState('');
   const products = useProducts({ category: category || undefined, sort: 'rating', limit: 8 });
   const items = products.data?.items ?? [];
-  const previews = editorialPreviews(items);
+  const previews = editorialPreviews(items, reservedImages);
 
   const tabs = (
     <div className="store-filter-tabs flex items-center" role="group" aria-label="Chọn bộ sưu tập">

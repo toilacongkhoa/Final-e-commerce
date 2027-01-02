@@ -13,7 +13,7 @@ export default function ProductGrid({ items, promotions = [], compact }) {
     </div>
   );
 
-  const previews = editorialPreviews(items);
+  const previews = editorialPreviews(items, promotions.map(({ image }) => `/storefront/${image}.webp`));
   return (
     <div className={layout}>
       {items.map((product, index) => {
