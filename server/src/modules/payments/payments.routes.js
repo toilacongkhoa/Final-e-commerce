@@ -4,9 +4,10 @@ import { env } from '../../config/env.js';
 import { prisma } from '../../lib/prisma.js';
 import { ah, HttpError } from '../../lib/httpError.js';
 import { clientIp } from '../../lib/request.js';
-import { requireAuth } from '../../middlewares/auth.js';
+import { optionalAuth, requireAuth } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validate.js';
-import { configured, createPaymentUrl, paymentWindow } from '../../services/vnpay.js';
+import { gatewayStatus } from '../../services/vnpayStatus.js';
+import { createPaymentUrl, paymentWindow } from '../../services/vnpay.js';
 import { checkout } from '../checkout/checkout.routes.js';
 import { placeOrder } from '../checkout/checkout.service.js';
 import { settle } from './settle.js';
@@ -17,9 +18,17 @@ const body = z.union([
   z.object({ orderCode: z.string().trim().min(1).max(64) }).strict(),
 ]);
 
-router.get('/vnpay/status', (_req, res) => res.json({ enabled: configured() }));
+router.get('/vnpay/status', optionalAuth, ah(async (req, res) => {
+  res.set('Cache-Control', 'no-store').json(await gatewayStatus({ refresh: !!req.user }));
+}));
 router.post('/vnpay/create', requireAuth, validate({ body }), ah(async (req, res) => {
-  if (!configured()) throw new HttpError(503, 'Cửa hàng chưa cấu hình VNPay Sandbox. Hãy chọn COD.');
+  const gateway = await gatewayStatus({ refresh: true });
+  if (!gateway.enabled) {
+    const message = gateway.status === 'pending_approval'
+      ? 'VNPAY đang chờ duyệt website (mã 71). Bạn có thể chọn COD.'
+      : 'VNPAY Sandbox chưa sẵn sàng. Bạn có thể chọn COD.';
+    return res.status(503).json({ error: message, status: gateway.status });
+  }
   const input = req.valid.body;
   const userId = req.user.id;
   const result = await prisma.$transaction(async db => {

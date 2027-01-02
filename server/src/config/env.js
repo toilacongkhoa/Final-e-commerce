@@ -9,6 +9,7 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().min(8),
   JWT_ACCESS_TTL: z.string().default('15m'),
   JWT_REFRESH_TTL_DAYS: z.coerce.number().default(7),
+  VNPAY_SANDBOX_CHECK: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
   VNPAY_TMN_CODE: z.string().default(''),
   VNPAY_HASH_SECRET: z.string().default(''),
   VNPAY_URL: z.string().default('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),

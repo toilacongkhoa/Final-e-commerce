@@ -48,7 +48,13 @@ export default function Checkout() {
   const { user, ready } = useAuth();
   const confirm = useRef(null);
   const [recipient, setRecipient] = useState(null);
-  const gateway = useQuery({ queryKey: ['vnpay-status'], queryFn: async () => (await api.get('/payments/vnpay/status')).data.enabled });
+  const gateway = useQuery({
+    queryKey: ['vnpay-status', user?.id],
+    queryFn: async () => (await api.get('/payments/vnpay/status')).data,
+    enabled: ready && !!items.length,
+  });
+  const canPayOnline = gateway.data?.enabled === true;
+  const pendingApproval = gateway.data?.status === 'pending_approval';
   const [shipping, setShipping] = useShopDraft('shipping', {});
   const [voucher, setVoucher] = useShopDraft('voucher', '');
   const [method, setMethod] = useShopDraft('method', 'COD');
@@ -66,7 +72,7 @@ export default function Checkout() {
   const order = { items, giftBag, method, subtotal, total: subtotal + shippingFee, shipping: shippingFee, ...quote.data };
   const priced = items.map(item => ({ ...item, price: quote.data?.prices.find(p => p.id === item.id)?.price ?? item.price }));
   const blocked = busy || syncing || !!syncError || !quote.data || quote.isFetching || quote.isError ||
-    !revision || owner !== user?.id || (method === 'VNPAY' && !gateway.data);
+    !revision || owner !== user?.id || (method === 'VNPAY' && !canPayOnline);
 
   useEffect(() => {
     if (ready && subtotal && !started.current) {
@@ -103,6 +109,7 @@ export default function Checkout() {
     } catch (err) {
       confirm.current?.close();
       setFailure(errorMessage(err));
+      if (method === 'VNPAY') gateway.refetch();
       quote.refetch();
     } finally {
       setBusy(false);
@@ -138,12 +145,18 @@ export default function Checkout() {
           <div className="gl-payments">
             {['COD', 'VNPAY'].map((id) => (
               <label key={id}>
-                <input name="payment" value={id} type="radio" disabled={id === 'VNPAY' && !gateway.data} checked={method === id} onChange={() => setMethod(id)} />
-                {id === 'COD' ? 'Thanh toán khi nhận hàng' : gateway.data ? 'Trực tuyến · Sandbox' : gateway.isPending ? 'Đang kiểm tra VNPay…' : 'Sandbox chưa sẵn sàng'}
+                <input name="payment" value={id} type="radio" disabled={id === 'VNPAY' && !canPayOnline} checked={method === id} onChange={() => setMethod(id)} />
+                {id === 'COD' ? 'Thanh toán khi nhận hàng' : canPayOnline ? 'Trực tuyến · Sandbox' : pendingApproval ? 'Chờ duyệt website' : gateway.isPending ? 'Đang kiểm tra VNPay…' : 'Sandbox chưa sẵn sàng'}
                 <strong>{id === 'COD' ? id : 'VNPay'}</strong>
               </label>
             ))}
           </div>
+          {!canPayOnline && !gateway.isPending && <p className="gl-note" role="status">
+            {pendingApproval ? 'VNPAY Sandbox đang chờ duyệt website (mã 71).' : 'VNPAY Sandbox chưa khả dụng.'}
+            {' '}Bạn có thể chọn COD.{' '}
+            {user && <button className="store-text-link" type="button" disabled={gateway.isFetching}
+              onClick={() => gateway.refetch()}>{gateway.isFetching ? 'Đang kiểm tra…' : 'Kiểm tra lại'}</button>}
+          </p>}
         </form>
         <div className="gl-review">
           <OrderSummary order={{ ...order, items: priced }} editable>

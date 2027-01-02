@@ -10,7 +10,9 @@ Cửa hàng chạy tại [final-e-commerce.kthinkerlab.com](https://final-e-comm
 - Đăng ký IPN với VNPAY tại `https://final-e-commerce.kthinkerlab.com/api/payments/vnpay/ipn` (GET).
 - Giữ `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env`. Không đưa khóa vào biến VITE hoặc Git.
 
-Chạy `node --env-file=.env deploy/check-vnpay.mjs` tại gốc dự án để kiểm tra bước chuyển hướng. Lệnh tạo liên kết thử 10.000 đồng, không tạo đơn trong cơ sở dữ liệu, không nhập thẻ và không ghi URL đã ký ra màn hình. Mã 71 có nghĩa website chưa được phê duyệt. Kiểm tra trạng thái trong [Merchant Sandbox](https://sandbox.vnpayment.vn/merchantv2/). Endpoint `/api/payments/vnpay/status` chỉ xác nhận có cấu hình.
+Chạy `node --env-file=.env deploy/check-vnpay.mjs` tại gốc dự án để kiểm tra bước chuyển hướng. Lệnh tạo liên kết thử 10.000 đồng, không tạo đơn trong cơ sở dữ liệu, không nhập thẻ và không ghi URL đã ký ra màn hình. Mã 71 có nghĩa website chưa được phê duyệt. Kiểm tra trạng thái trong [Merchant Sandbox](https://sandbox.vnpayment.vn/merchantv2/). Bản công khai đặt `VNPAY_SANDBOX_CHECK=true`. API kiểm tra một lần lúc khởi động. Khi VNPAY trả mã 71, `/api/payments/vnpay/status` trả `enabled: false` và `status: pending_approval`. Checkout giữ nguyên giỏ và vẫn cho chọn COD. API không tạo đơn VNPAY hoặc giữ tồn kho trong trạng thái này.
+
+Sau khi được duyệt, đăng nhập, mở trang thanh toán và chọn **Kiểm tra lại**. Máy chủ kiểm tra lại khi có yêu cầu từ người đã đăng nhập, tối đa một lần mỗi phút khi đang lỗi. Sau lần chuyển hướng hợp lệ, API bật lựa chọn VNPAY cho đến lần khởi động tiếp theo. Không chạy kiểm tra nền định kỳ. Khi tắt `VNPAY_SANDBOX_CHECK`, trạng thái chỉ phản ánh việc đã điền hai biến merchant.
 
 Sau khi website được duyệt, đặt đơn mới bằng thẻ thử nghiệm. Kiểm tra trạng thái đơn và dữ liệu thanh toán trong MySQL. Kiểm tra nhật ký nhận IPN từ VNPAY ngay cả khi khách không quay lại trang. Một lần tải lại trang kết quả không được ghi thêm doanh thu. Khi gọi IPN thiếu chữ ký, kết quả mong đợi là `97`.
 
@@ -40,3 +42,9 @@ docker compose -f compose.sandbox.yml up -d --force-recreate api
 Dịch vụ `glowlab-agy.service` nhận yêu cầu qua Unix socket `../socket/agy.sock` với quyền riêng tư. Model nằm trong `../agy.env` ở biến `AGY_MODEL`. Khi đổi model, chạy `systemctl --user restart glowlab-agy`. Không cần Gemini API key cho cấu hình này. CLI chạy trong thư mục trống `../agy` và không nhận biến môi trường chứa khóa thanh toán. Không nhập thông tin cá nhân vào khung chat vì câu hỏi, lịch sử gần nhất và hồ sơ da có thể được CLI lưu hoặc gửi tới mô hình.
 
 Trường `source` trong phản hồi `POST /api/chat` cho biết nguồn trả lời. Giá trị `agy` xác nhận phản hồi từ CLI. Khi hết hạn phiên, lỗi định dạng, quá tải hoặc quá thời gian chờ, ứng dụng dùng danh mục và trả `catalog`. Kiểm tra `agy models` và `journalctl --user -u glowlab-agy` nếu cần.
+
+## Kiểm thử tách biệt
+
+Chạy `npm test` ở thư mục gốc để kiểm tra các dịch vụ và API. Kịch bản `server/scripts/sandbox-e2e.mjs` dành riêng cho MySQL thử nghiệm đã nạp dữ liệu mẫu tại `127.0.0.1`, tên cơ sở dữ liệu `glowlab_qa`. Kịch bản tạo đơn thử, thay đổi tồn kho và ghi nhận doanh thu mô phỏng.
+
+Dùng tệp môi trường QA riêng có các biến `SEED_CUSTOMER` và `SEED_ADMIN` khớp dữ liệu đã nạp. Đặt `VNPAY_TMN_CODE=TESTCODE`, khóa thử ngẫu nhiên, `VNPAY_SANDBOX_CHECK=false`, `APP_URL=http://127.0.0.1:18517` và Return URL tương ứng. Chạy `node --env-file=.env.qa server/scripts/sandbox-e2e.mjs`. Kịch bản không gọi cổng VNPAY và không xác nhận trạng thái phê duyệt merchant.
