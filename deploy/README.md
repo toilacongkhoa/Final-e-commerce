@@ -5,12 +5,12 @@ Cửa hàng chạy tại [final-e-commerce.kthinkerlab.com](https://final-e-comm
 ## Kiểm tra thanh toán
 
 - Website dùng `APP_URL=https://final-e-commerce.kthinkerlab.com`.
-- Cổng thử nghiệm dùng `VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`.
+- Dùng URL thanh toán đi cùng bộ khóa trong email đăng ký. Mặc định là `VNPAY_URL=https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html`. Merchant cũ có thể dùng `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` nếu được cấp URL đó.
 - URL nhận trình duyệt quay lại là `https://final-e-commerce.kthinkerlab.com/api/payments/vnpay/return`.
 - Đăng ký IPN với VNPAY tại `https://final-e-commerce.kthinkerlab.com/api/payments/vnpay/ipn` (GET).
 - Giữ `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env`. Không đưa khóa vào biến VITE hoặc Git.
 
-Chạy `node --env-file=.env deploy/check-vnpay.mjs` tại gốc dự án để kiểm tra bước chuyển hướng. Lệnh tạo liên kết thử 10.000 đồng, không tạo đơn trong cơ sở dữ liệu, không nhập thẻ và không ghi URL đã ký ra màn hình. Mã 71 có nghĩa website chưa được phê duyệt. Kiểm tra trạng thái trong [Merchant Sandbox](https://sandbox.vnpayment.vn/merchantv2/). Bản công khai đặt `VNPAY_SANDBOX_CHECK=true`. API kiểm tra một lần lúc khởi động. Khi VNPAY trả mã 71, `/api/payments/vnpay/status` trả `enabled: false` và `status: pending_approval`. Checkout giữ nguyên giỏ và vẫn cho chọn COD. API không tạo đơn VNPAY hoặc giữ tồn kho trong trạng thái này.
+Chạy `node --env-file=.env deploy/check-vnpay.mjs` tại gốc dự án để kiểm tra bước chuyển hướng. Lệnh tạo liên kết thử 10.000 đồng, không tạo đơn trong cơ sở dữ liệu, không nhập thẻ và không ghi URL đã ký ra màn hình. Mã 71 có nghĩa website chưa được phê duyệt. Đối chiếu mã website và URL với email cấp khóa của cùng merchant. Bản công khai đặt `VNPAY_SANDBOX_CHECK=true`. API kiểm tra một lần lúc khởi động. Khi VNPAY trả mã 71, `/api/payments/vnpay/status` trả `enabled: false` và `status: pending_approval`. Checkout giữ nguyên giỏ và vẫn cho chọn COD. API không tạo đơn VNPAY hoặc giữ tồn kho trong trạng thái này.
 
 Sau khi được duyệt, đăng nhập, mở trang thanh toán và chọn **Kiểm tra lại**. Máy chủ kiểm tra lại khi có yêu cầu từ người đã đăng nhập, tối đa một lần mỗi phút khi đang lỗi. Sau lần chuyển hướng hợp lệ, API bật lựa chọn VNPAY cho đến lần khởi động tiếp theo. Không chạy kiểm tra nền định kỳ. Khi tắt `VNPAY_SANDBOX_CHECK`, trạng thái chỉ phản ánh việc đã điền hai biến merchant.
 

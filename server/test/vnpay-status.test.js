@@ -13,7 +13,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
-const base = 'https://sandbox.vnpayment.vn/paymentv2/';
+const base = 'https://sandbox.vnpaytest.vn/paymentv2/';
 const check = () => gatewayStatus({ refresh: true });
 
 describe('sandbox readiness', () => {
@@ -27,6 +27,20 @@ describe('sandbox readiness', () => {
     env.VNPAY_HASH_SECRET = '';
     expect(await check()).toMatchObject({ enabled: false, status: 'missing' });
     expect(network).not.toHaveBeenCalled();
+  });
+  it.each(['sandbox.vnpaytest.vn', 'sandbox.vnpayment.vn'])('supports the registered sandbox %s', async host => {
+    env.VNPAY_URL = `https://${host}/paymentv2/vpcpay.html`;
+    env.VNPAY_RETURN_URL = env.APP_URL + '/api/payments/vnpay/return';
+    const network = vi.fn().mockResolvedValue(Response.redirect(`https://${host}/paymentv2/Transaction/PaymentMethod.html`));
+    vi.stubGlobal('fetch', network);
+    expect(await probeSandbox()).toEqual({ enabled: true, status: 'redirected' });
+    expect(network.mock.calls[0][0].split('?')[0]).toBe(env.VNPAY_URL);
+  });
+  it('rejects redirects between sandbox hosts', async () => {
+    env.VNPAY_URL = base + 'vpcpay.html';
+    env.VNPAY_RETURN_URL = env.APP_URL + '/api/payments/vnpay/return';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.redirect('https://sandbox.vnpayment.vn/paymentv2/Payment/SelectBank.html')));
+    expect(await probeSandbox()).toEqual({ enabled: false, status: 'unavailable' });
   });
   it('blocks redirects off-site and treats a timeout as inconclusive', async () => {
     env.VNPAY_RETURN_URL = env.APP_URL + '/api/payments/vnpay/return';

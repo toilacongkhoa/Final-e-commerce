@@ -52,7 +52,7 @@ MySQL 8.4 chạy trong Docker. Không cần cài MySQL Server hoặc Workbench t
 
 ## VNPay Sandbox
 
-Điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` do [VNPay Sandbox](https://sandbox.vnpayment.vn/devreg/) cấp vào `.env`. Khi thiếu cấu hình, trang thanh toán chỉ cho chọn COD. Dùng thẻ thử nghiệm trên cổng Sandbox. Không nhập thông tin ngân hàng thật. Sau khi thay đổi cấu hình, chạy `docker compose up -d --force-recreate api web`.
+Điền `VNPAY_URL`, `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` do [VNPay Sandbox](https://pay.vnpaytest.vn/dev-registration) cấp vào `.env`. Khi thiếu cấu hình, trang thanh toán chỉ cho chọn COD. Dùng thẻ thử nghiệm trên cổng Sandbox. Không nhập thông tin ngân hàng thật. Sau khi thay đổi cấu hình, chạy `docker compose up -d --force-recreate api web`.
 
 * `APP_URL` trỏ đến giao diện, mặc định là `http://localhost:5173`. Đặt `VNPAY_RETURN_URL` trỏ đến API, mặc định là `http://localhost:8080/api/payments/vnpay/return`. Nếu có địa chỉ HTTPS công khai cho máy chủ, khai báo đường dẫn `/api/payments/vnpay/ipn` với VNPay.
 * `POST /api/payments/vnpay/create` nhận thông tin checkout với `method=VNPAY` hoặc `orderCode` của đơn đang chờ. Liên kết dùng trong 15 phút. Kho và voucher được giữ ngay lúc đặt. Hệ thống trả lại khi cổng báo thất bại hoặc khi không có xác nhận sau 30 phút, kiểm tra mỗi 5 phút.

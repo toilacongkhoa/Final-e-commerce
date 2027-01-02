@@ -4,7 +4,7 @@ import { randomUUID, createHmac } from 'node:crypto';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
-import { env } from '../src/config/env.js';
+import { env, sandboxUrls } from '../src/config/env.js';
 
 const db = new URL(env.DATABASE_URL);
 assert.equal(db.hostname, '127.0.0.1');
@@ -60,7 +60,8 @@ try {
 
   const online = await checkout('VNPAY');
   const link = new URL(online.url);
-  assert.equal(link.origin, 'https://sandbox.vnpayment.vn');
+  assert.ok(sandboxUrls.includes(link.origin + link.pathname));
+  assert.equal(link.origin + link.pathname, env.VNPAY_URL);
   assert.equal(link.searchParams.get('vnp_ReturnUrl'), env.VNPAY_RETURN_URL);
   const params = { vnp_TmnCode: env.VNPAY_TMN_CODE, vnp_TxnRef: link.searchParams.get('vnp_TxnRef'),
     vnp_Amount: String(online.total * 100), vnp_ResponseCode: '00', vnp_TransactionStatus: '00' };

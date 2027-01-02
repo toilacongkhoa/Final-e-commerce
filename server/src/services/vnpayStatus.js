@@ -1,13 +1,13 @@
 import { randomBytes } from 'node:crypto';
-import { env } from '../config/env.js';
+import { env, sandboxUrls } from '../config/env.js';
 import { configured, createPaymentUrl } from './vnpay.js';
 
-const sandbox = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
 const unavailable = { enabled: false, status: 'unavailable' };
 
 // Kiểm tra chuyển hướng đầu tiên, không mở phiên ngân hàng và không ghi đơn vào MySQL.
 export async function probeSandbox() {
-  if (!configured() || env.VNPAY_URL !== sandbox ||
+  const sandbox = env.VNPAY_URL;
+  if (!configured() || !sandboxUrls.includes(sandbox) ||
       env.VNPAY_RETURN_URL !== new URL('/api/payments/vnpay/return', env.APP_URL).href) {
     return { enabled: false, status: 'misconfigured' };
   }

@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
-import { env, isProd } from './config/env.js';
+import { env, isProd, sandboxUrls } from './config/env.js';
 import { apiLimiter } from './middlewares/rateLimit.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
 import { seoRoutes, serveSpa } from './middlewares/seo.js';
@@ -33,7 +33,7 @@ export function createApp() {
         'img-src': ["'self'", 'data:', 'blob:', 'https:'],
         'script-src': ["'self'"],
         'connect-src': ["'self'"],
-        'form-action': ["'self'", 'https://sandbox.vnpayment.vn'],
+        'form-action': ["'self'", ...sandboxUrls.filter(url => url === env.VNPAY_URL).map(url => new URL(url).origin)],
       },
     },
   }));

@@ -1,5 +1,5 @@
 // Chủ sở hữu: SV1. Ký và xác minh tham số VNPay (HMAC-SHA512).
-// Tài liệu: https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html
+// Tài liệu: https://sandbox.vnpaytest.vn/apis/docs/thanh-toan-pay/pay.html
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 
