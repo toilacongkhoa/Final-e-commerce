@@ -39,11 +39,11 @@ function EmptyCartLinks({ onNavigate }) {
   return (
     <nav className="cart-discover" aria-label="Khám phá danh mục">
       <Link to="/danh-muc/cham-soc-da-mat" onClick={onNavigate}>
-        <img src="/storefront/edit-serum.webp" loading="lazy" alt="" />
+        <img src="/storefront/editorial/gel-macro.webp" loading="lazy" alt="" />
         <span>Chăm sóc da ↗</span>
       </Link>
       <Link to="/danh-muc/trang-diem" onClick={onNavigate}>
-        <img src="/storefront/edit-makeup.webp" loading="lazy" alt="" />
+        <img src="/storefront/texture-base.webp" loading="lazy" alt="" />
         <span>Trang điểm ↗</span>
       </Link>
     </nav>

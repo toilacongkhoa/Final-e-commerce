@@ -61,7 +61,7 @@ function AccountProfile({ user }) {
   return (
     <div className="account-profile">
       <section className="account-identity">
-        <img src="/storefront/edit-serum.webp" alt="" />
+        <img src="/storefront/editorial/balm-macro.webp" alt="" />
         <div>
           <p className="gl-label">Hồ sơ của tôi</p>
           <h2>{user.fullName}</h2>

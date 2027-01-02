@@ -18,8 +18,19 @@ export const categoryImages = {
   'trang-diem': 'makeup',
 };
 
+const isProductPhoto = ({ url }) => url && !url.startsWith('https://picsum.photos/');
+
+export function productPhotos(product) {
+  const seen = new Set();
+  return (product.images ?? []).filter(photo => {
+    if (!isProductPhoto(photo) || seen.has(photo.url)) return false;
+    seen.add(photo.url);
+    return true;
+  });
+}
+
 export function productImage(product) {
-  const image = product.images?.find(({ url }) => url && !url.startsWith('https://picsum.photos/'));
+  const image = product.images?.find(isProductPhoto);
   if (image) return image;
   const type = categoryImages[product.category?.slug] ?? 'serum';
   const file = packshots[product.slug] ?? type;

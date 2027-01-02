@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { SKIN_LABEL } from '../../../lib/format';
+import { homeSkinImages } from '../../../lib/catalog';
 import Button from '../../../components/ui/Button';
 
 const routines = [
-  { skin: 'DRY', image: 'moisturizer', text: 'Giữ ẩm với serum cấp nước và kem dưỡng có kết cấu mềm mịn.' },
-  { skin: 'OILY', image: 'cleanser', text: 'Làm sạch nhẹ nhàng, kết hợp dưỡng ẩm mỏng nhẹ để da thoáng mịn.' },
-  { skin: 'COMBINATION', image: 'toner', text: 'Chăm sóc từng vùng, cân bằng vùng chữ T và cấp ẩm cho hai má.' },
-  { skin: 'SENSITIVE', image: 'serum', text: 'Ưu tiên các bước dưỡng dịu nhẹ và công thức tối giản cho da nhạy cảm.' },
-  { skin: 'NORMAL', image: 'glow', text: 'Duy trì độ ẩm mỗi ngày và bảo vệ da với kem chống nắng.' },
+  { skin: 'DRY', text: 'Giữ ẩm với serum cấp nước và kem dưỡng có kết cấu mềm mịn.' },
+  { skin: 'OILY', text: 'Làm sạch nhẹ nhàng, kết hợp dưỡng ẩm mỏng nhẹ để da thoáng mịn.' },
+  { skin: 'COMBINATION', text: 'Chăm sóc từng vùng, cân bằng vùng chữ T và cấp ẩm cho hai má.' },
+  { skin: 'SENSITIVE', text: 'Ưu tiên các bước dưỡng dịu nhẹ và công thức tối giản cho da nhạy cảm.' },
+  { skin: 'NORMAL', text: 'Duy trì độ ẩm mỗi ngày và bảo vệ da với kem chống nắng.' },
 ];
 
 export default function SkinTypes() {
@@ -48,8 +49,8 @@ export default function SkinTypes() {
       </div>
       <div className="store-skin-images">
         <div style={{ transform: `translateY(-${active * 100}%)` }}>
-          {routines.map(({ image }) => (
-            <img key={image} alt="" loading="lazy" src={`/storefront/edit-${image}.webp`} />
+          {routines.map(({ skin }) => (
+            <img key={skin} alt="" loading="lazy" src={homeSkinImages[skin]} />
           ))}
         </div>
       </div>

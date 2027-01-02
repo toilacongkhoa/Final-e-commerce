@@ -41,6 +41,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transition: transform var(--glide);
 }
 .store-product-card .store-product-media img[src^="/storefront/"] {
   mask-image: linear-gradient(to bottom, transparent, black 9%, black 95%, transparent),
@@ -176,6 +177,7 @@
   }
   .store-product-card[data-preview-ready="true"]:is(:hover, :focus-within) .store-product-alt { opacity: 1; }
   .store-product-card[data-preview-ready="true"]:is(:hover, :focus-within) :is(.store-product-media, .store-product-info) { opacity: 0; }
+  .store-product-card[data-preview-ready="false"]:is(:hover, :focus-within) .store-product-media img { transform: scale(1.04); }
 }
 @media (hover: none), (pointer: coarse) {
   .collection-card .store-buy { display: none; }
