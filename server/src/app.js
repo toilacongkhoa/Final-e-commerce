@@ -38,7 +38,14 @@ export function createApp() {
     },
   }));
   if (!isProd) app.use(cors({ origin: env.APP_URL, credentials: true }));
-  if (env.NODE_ENV !== 'test') app.use(pinoHttp({ level: isProd ? 'info' : 'warn', autoLogging: { ignore: (req) => req.url.startsWith('/assets') } }));
+  if (env.NODE_ENV !== 'test') app.use(pinoHttp({
+    level: isProd ? 'info' : 'warn',
+    autoLogging: { ignore: (req) => req.url.startsWith('/assets') },
+    serializers: {
+      req: req => ({ id: req.id, method: req.method, path: req.url.split('?')[0] }),
+      res: res => ({ statusCode: res.statusCode }),
+    },
+  }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 

@@ -20,6 +20,11 @@ export const slugify = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 async function main() {
+  const sandbox = process.env.NODE_ENV === 'production';
+  if (sandbox && (await prisma.user.count() || await prisma.product.count() ||
+      !['ADMIN', 'STAFF', 'CUSTOMER'].every(role => process.env['SEED_' + role]?.length >= 20))) {
+    throw new Error('Sandbox cần CSDL trống và ba mật khẩu SEED riêng.');
+  }
   console.log('Xóa dữ liệu cũ...');
   // Thứ tự xóa theo khóa ngoại
   for (const model of ['event', 'auditLog', 'loginAttempt', 'pointLedger', 'review', 'payment', 'orderItem',
@@ -68,7 +73,7 @@ async function main() {
     ['staff@glowlab.local', 'Staff@123456', 'Nhân viên kho', 'STAFF'],
   ];
   for (const [email, pw, fullName, role] of users) {
-    await prisma.user.create({ data: { email, fullName, role, passwordHash: await bcrypt.hash(pw, 12) } });
+    await prisma.user.create({ data: { email, fullName, role, passwordHash: await bcrypt.hash(sandbox ? process.env['SEED_' + role] : pw, 12) } });
   }
 
   const customerCount = await seedCustomers(prisma);

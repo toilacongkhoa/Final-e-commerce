@@ -51,7 +51,7 @@ export function generateCustomers() {
 export async function seedCustomers(prisma) {
   const customers = generateCustomers();
   // Chỉ tài khoản demo cần mật khẩu đăng nhập đã biết.
-  const demoHash = await bcrypt.hash('Khach@123456', 12);
+  const demoHash = await bcrypt.hash(process.env.NODE_ENV === 'production' ? process.env.SEED_CUSTOMER : 'Khach@123456', 12);
   const mockHash = await bcrypt.hash(randomBytes(32).toString('hex'), 12);
   for (const [i, customer] of customers.entries()) {
     await prisma.user.create({ data: { ...customer, passwordHash: i === 0 ? demoHash : mockHash } });

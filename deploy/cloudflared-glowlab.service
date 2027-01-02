@@ -1,0 +1,9 @@
+[Unit]
+Description=Cloudflare Tunnel for GlowLab Sandbox
+[Service]
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate tunnel --config %h/services/final-e-commerce/cloudflared.yml run
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+[Install]
+WantedBy=default.target

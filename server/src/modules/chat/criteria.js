@@ -61,7 +61,7 @@ export async function analyze({ question, history = [], previousCriteria = empty
       result = analysis.parse(await generateJson(model, { question, history, previousCriteria }));
     } catch { /* Giữ tiêu chí cũ khi dịch vụ không phản hồi đúng định dạng. */ }
   }
-  const source = result ? 'gemini' : 'catalog';
+  const source = result ? (model.provider ?? 'gemini') : 'catalog';
   result ??= localAnalysis(question, previousCriteria);
   const { action, criteria, reply } = result;
   const stop = (answer, state = criteria) => ({ source, answer, criteria: state, products: [] });

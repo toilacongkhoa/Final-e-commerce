@@ -1,0 +1,14 @@
+[Unit]
+Description=GlowLab private agy chat
+[Service]
+WorkingDirectory=%h/services/final-e-commerce/agy
+Environment=AGY_SOCKET=%h/services/final-e-commerce/socket/agy.sock
+EnvironmentFile=%h/services/final-e-commerce/agy.env
+ExecStart=/usr/bin/node %h/services/final-e-commerce/app/deploy/agy.mjs
+NoNewPrivileges=yes
+UMask=0077
+Restart=on-failure
+RestartSec=5
+MemoryMax=2G
+[Install]
+WantedBy=default.target

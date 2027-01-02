@@ -14,6 +14,8 @@ const schema = z.object({
   VNPAY_URL: z.string().default('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
   VNPAY_RETURN_URL: z.string().default('http://localhost:8080/api/payments/vnpay/return'),
   INVOICE_SECRET: z.string().default(''),
+  AI_PROVIDER: z.enum(['gemini', 'agy']).default('gemini'),
+  AGY_SOCKET: z.string().min(1).default('/run/glowlab/agy.sock'),
   GEMINI_API_KEY: z.string().default(''),
   GEMINI_MODEL: z.string().default('gemini-flash-lite-latest'),
 });

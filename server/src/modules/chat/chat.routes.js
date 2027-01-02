@@ -84,7 +84,7 @@ export async function advise(question, { products, profile, criteria, history = 
         if (!item || selected.some(p => p.id === productId)) throw new Error('Invalid recommendation');
         selected.push({ ...item, reason });
       }
-      return { source: 'gemini', answer: parsed.reply, products: selected, criteria };
+      return { source: model.provider ?? 'gemini', answer: parsed.reply, products: selected, criteria };
     } catch { /* Không ghi câu hỏi hoặc khóa API vào nhật ký. */ }
   }
   return { source: 'catalog', criteria, products: products.slice(0, 3),

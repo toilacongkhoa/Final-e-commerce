@@ -1,0 +1,42 @@
+# GlowLab Sandbox
+
+Cửa hàng chạy tại [final-e-commerce.kthinkerlab.com](https://final-e-commerce.kthinkerlab.com/). Bản triển khai dùng Node 22, Docker Compose, MySQL 8.4, Cloudflare Tunnel và phiên đăng nhập Antigravity CLI của máy chủ. Thư mục ứng dụng trên máy chủ là `~/services/final-e-commerce/app`. Tài khoản chạy dịch vụ và người dùng Node trong container cùng có UID 1000.
+
+## Kiểm tra thanh toán
+
+- Website dùng `APP_URL=https://final-e-commerce.kthinkerlab.com`.
+- Cổng thử nghiệm dùng `VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`.
+- URL nhận trình duyệt quay lại là `https://final-e-commerce.kthinkerlab.com/api/payments/vnpay/return`.
+- Đăng ký IPN với VNPAY tại `https://final-e-commerce.kthinkerlab.com/api/payments/vnpay/ipn` (GET).
+- Giữ `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env`. Không đưa khóa vào biến VITE hoặc Git.
+
+Chạy `node --env-file=.env deploy/check-vnpay.mjs` tại gốc dự án để kiểm tra bước chuyển hướng. Lệnh tạo liên kết thử 10.000 đồng, không tạo đơn trong cơ sở dữ liệu, không nhập thẻ và không ghi URL đã ký ra màn hình. Mã 71 có nghĩa website chưa được phê duyệt. Kiểm tra trạng thái trong [Merchant Sandbox](https://sandbox.vnpayment.vn/merchantv2/). Endpoint `/api/payments/vnpay/status` chỉ xác nhận có cấu hình.
+
+Sau khi website được duyệt, đặt đơn mới bằng thẻ thử nghiệm. Kiểm tra trạng thái đơn và dữ liệu thanh toán trong MySQL. Kiểm tra nhật ký nhận IPN từ VNPAY ngay cả khi khách không quay lại trang. Một lần tải lại trang kết quả không được ghi thêm doanh thu. Khi gọi IPN thiếu chữ ký, kết quả mong đợi là `97`.
+
+## Vận hành
+
+Trên máy chủ, chạy các lệnh dưới đây để kiểm tra dịch vụ.
+
+```sh
+cd ~/services/final-e-commerce/app
+docker compose -f compose.sandbox.yml ps
+systemctl --user is-active cloudflared-glowlab glowlab-agy
+curl -fsS https://final-e-commerce.kthinkerlab.com/api/health
+```
+
+API phục vụ bản build `client/dist` và chỉ công bố cổng `127.0.0.1:8517`. MySQL chỉ có mạng nội bộ. Cấu hình riêng của tunnel nằm ở `../cloudflared.yml`. Không thay đổi tunnel khác. Tệp `.env` đặt `NODE_ENV=production`, `PORT=8517`, `AI_PROVIDER=agy`, `MYSQL_PASSWORD` và `DATABASE_URL=mysql://glowlab:<mật khẩu>@db:3306/glowlab`. Khóa JWT và khóa hóa đơn phải được giữ ổn định. Tệp riêng `.env.seed` lưu mật khẩu ngẫu nhiên cho admin, staff, khach tại glowlab.local theo các biến `SEED_ADMIN`, `SEED_STAFF`, `SEED_CUSTOMER`. Cả hai tệp có quyền 600 và được Git bỏ qua.
+
+Sau khi đồng bộ mã nguồn và bản build, chạy migration rồi khởi động lại API. Chỉ chạy seed khi khởi tạo cơ sở dữ liệu trống. Không chạy db:reset trên máy chủ.
+
+```sh
+docker compose -f compose.sandbox.yml build api
+docker compose -f compose.sandbox.yml run --rm api node ../node_modules/prisma/build/index.js migrate deploy
+docker compose -f compose.sandbox.yml up -d --force-recreate api
+```
+
+## Chatbot
+
+Dịch vụ `glowlab-agy.service` nhận yêu cầu qua Unix socket `../socket/agy.sock` với quyền riêng tư. Model nằm trong `../agy.env` ở biến `AGY_MODEL`. Khi đổi model, chạy `systemctl --user restart glowlab-agy`. Không cần Gemini API key cho cấu hình này. CLI chạy trong thư mục trống `../agy` và không nhận biến môi trường chứa khóa thanh toán. Không nhập thông tin cá nhân vào khung chat vì câu hỏi, lịch sử gần nhất và hồ sơ da có thể được CLI lưu hoặc gửi tới mô hình.
+
+Trường `source` trong phản hồi `POST /api/chat` cho biết nguồn trả lời. Giá trị `agy` xác nhận phản hồi từ CLI. Khi hết hạn phiên, lỗi định dạng, quá tải hoặc quá thời gian chờ, ứng dụng dùng danh mục và trả `catalog`. Kiểm tra `agy models` và `journalctl --user -u glowlab-agy` nếu cần.

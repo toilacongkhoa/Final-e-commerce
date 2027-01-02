@@ -1,3 +1,4 @@
+import { askAgy } from './agy.js';
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { env } from '../config/env.js';
 import { CONCERN_IDS } from '../modules/quiz/questions.js';
@@ -75,19 +76,23 @@ const answerSchema = object({
 });
 
 export function getModel(stage = 'answer') {
-  if (!env.GEMINI_API_KEY) return null;
   const analysis = stage === 'analysis';
+  const prompt = analysis ? ANALYSIS_PROMPT : SYSTEM_PROMPT;
+  const schema = analysis ? analysisSchema : answerSchema;
+  if (env.AI_PROVIDER === 'agy') return { provider: 'agy', prompt, schema };
+  if (!env.GEMINI_API_KEY) return null;
   return new GoogleGenerativeAI(env.GEMINI_API_KEY).getGenerativeModel({
     model: env.GEMINI_MODEL,
-    systemInstruction: analysis ? ANALYSIS_PROMPT : SYSTEM_PROMPT,
+    systemInstruction: prompt,
     generationConfig: {
-      responseMimeType: 'application/json', responseSchema: analysis ? analysisSchema : answerSchema,
+      responseMimeType: 'application/json', responseSchema: schema,
       temperature: analysis ? 0.1 : 0.4, maxOutputTokens: analysis ? 1024 : 2048,
     },
   });
 }
 
 export async function generateJson(model, input) {
+  if (model.provider === 'agy') return askAgy(model.prompt, model.schema, input);
   const result = await model.generateContent(JSON.stringify(input), { timeout: 15000 });
   return JSON.parse(result.response.text());
 }

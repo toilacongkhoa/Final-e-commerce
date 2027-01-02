@@ -6,6 +6,8 @@ Website TMĐT Mỹ phẩm & Chăm sóc da tích hợp Skin Quiz.
 
 [Quy ước tạo nhánh, commit và mở PR](CONTRIBUTING.md)
 
+[Cấu hình bản Sandbox công khai, VNPAY và chatbot agy](deploy/README.md)
+
 ## Yêu cầu
 
 * Node.js 22 trở lên, npm 11
