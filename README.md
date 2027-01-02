@@ -119,6 +119,7 @@ Authorization: Bearer <access_token>
 | `npm run dev` | Chạy `docker compose up -d`: MySQL, API (8080) và web (5173). Code được gắn vào container, sửa file là tự cập nhật |
 | `docker compose down` | Tắt toàn bộ (dữ liệu vẫn giữ) |
 | `npm run db:setup` | Chạy migration rồi nạp dữ liệu mẫu một lần nếu migration thành công |
+| `npm run db:seed-moc` | Thêm 3 sản phẩm mộc. vào database demo đã có danh mục, giữ giá và tồn kho nếu đã nạp trước đó |
 | `npm run db:reset` | Xóa sạch DB, chạy lại migration + seed |
 | `npm test` | Chạy test server (Vitest) |
 

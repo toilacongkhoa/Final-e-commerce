@@ -8,8 +8,9 @@
 .store-header.is-hidden[data-menu="false"]:not(:has(:focus-visible)) { transform: translateY(-105%); }
 .store-header.store-overlay {
   --bar-height: clamp(72px, 6.2vw, 98px);
-  margin-bottom: calc(-1 * var(--bar-height));
-  padding-top: var(--gutter);
+  --overlay-inset: max(var(--gutter), env(safe-area-inset-top));
+  margin-bottom: calc(0px - var(--bar-height) - var(--overlay-inset));
+  padding-top: var(--overlay-inset);
   background: transparent;
 }
 .store-overlay .store-header-row {

@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
+import { editorialPreviews } from '../../lib/catalog';
 import ProductCard, { ProductPlaceholder } from './ProductCard';
 import './ProductGrid.css';
 
@@ -12,6 +13,7 @@ export default function ProductGrid({ items, promotions = [], compact }) {
     </div>
   );
 
+  const previews = editorialPreviews(items);
   return (
     <div className={layout}>
       {items.map((product, index) => {
@@ -25,7 +27,7 @@ export default function ProductGrid({ items, promotions = [], compact }) {
                 <span>{promo.link}</span>
               </Link>
             )}
-            <ProductCard product={product} collection />
+            <ProductCard product={product} preview={previews[index]} collection />
           </Fragment>
         );
       })}

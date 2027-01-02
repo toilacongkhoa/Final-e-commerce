@@ -35,6 +35,11 @@
 }
 .detail-gallery .detail-packshot { background: #f0e5da; }
 .detail-gallery .detail-packshot img { object-fit: contain; mask-image: linear-gradient(to right, transparent, black 22%, black 78%, transparent); }
+.detail-gallery img[src^="/storefront/hero/"] {
+  object-fit: contain;
+  padding: clamp(16px, 4vw, 56px);
+  background: #f0e5da;
+}
 .detail-gallery .swiper-wrapper { transition-timing-function: cubic-bezier(.55, 0, .18, 1); }
 .detail-thumbs {
   position: absolute;

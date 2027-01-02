@@ -14,8 +14,14 @@ export default function Carousel({ items, renderItem, label, heading, link, clas
 
   function followPointer(event) {
     if (event.pointerType !== 'mouse' || reduced) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    cursor.current.style.transform = `translate3d(${event.clientX - rect.left}px, ${event.clientY - rect.top}px, 0)`;
+    const rail = event.currentTarget;
+    const canDrag = !loading && slider.current && !slider.current.isLocked;
+    rail.toggleAttribute('data-swipe', Boolean(canDrag));
+    if (!canDrag) return;
+    const bounds = rail.getBoundingClientRect();
+    const x = Math.max(32, Math.min(bounds.width - 32, event.clientX - bounds.left));
+    const y = Math.max(20, Math.min(bounds.height - 20, event.clientY - bounds.top));
+    cursor.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }
 
   return (
@@ -38,11 +44,13 @@ export default function Carousel({ items, renderItem, label, heading, link, clas
             if (indicator.current) indicator.current.style.transform = `translateX(${Math.max(0, Math.min(value, 1)) * 300}%)`;
           }}
           a11y={{ slideLabelMessage: '{{index}} / {{slidesLength}}' }}>
-          {items.map((item) => (
-            <SwiperSlide key={item.id}>{renderItem(item)}</SwiperSlide>
+          {items.map((item, index) => (
+            <SwiperSlide key={item.id}>{renderItem(item, index)}</SwiperSlide>
           ))}
         </Swiper>
-        <span ref={cursor} className="store-swipe" aria-hidden="true">Kéo ↔</span>
+        <span ref={cursor} className="store-swipe" aria-hidden="true">
+          <span className="store-swipe-grip" />
+        </span>
       </div>
       {items.length > 1 && <div className="store-progress" aria-hidden="true">
         <span ref={indicator} />

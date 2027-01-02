@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../../store/auth';
 import { useProduct, useProducts, useShades } from '../../../hooks/useProducts';
-import { productGallery, shadeGroupFor } from '../../../lib/catalog';
+import { editorialPreviews, productGallery, shadeGroupFor } from '../../../lib/catalog';
 import { track } from '../../../lib/tracker';
 import Seo from '../../../components/Seo';
 import ProductCard from '../../../components/product/ProductCard';
@@ -23,7 +23,8 @@ function ProductOverview({ product, group }) {
   const { data } = useProducts({ category: product.category.slug, sort: 'rating', limit: 10 });
   const related = data?.items.filter((item) =>
     item.id !== product.id && !group.some((option) => option.slug === item.slug)
-  ).slice(0, 8);
+  ).slice(0, 8) ?? [];
+  const previews = editorialPreviews(related);
   const reviewKey = 'gl_reviews_' + owner + '_' + product.slug;
   const [changes, update] = useState({});
   const local = changes[reviewKey] ?? JSON.parse(sessionStorage.getItem(reviewKey) ?? '[]');
@@ -50,12 +51,12 @@ function ProductOverview({ product, group }) {
         <ShadeComparison product={product} shades={shades} />
       )}
       <ProductStory key={`story-${product.id}`} product={product} photos={photos} />
-      {related?.length > 0 && (
+      {related.length > 0 && (
         <section className="store-section" aria-label="Sản phẩm cùng loại">
           <Carousel className="store-product-rail" items={related} label="Sản phẩm"
             heading={<h2 className="store-heading">Có thể bạn thích</h2>}
             link={<Link className="store-text-link" to={`/danh-muc/${product.category.slug}`}>Xem tất cả</Link>}
-            renderItem={(item) => <ProductCard product={item} />} />
+            renderItem={(item, index) => <ProductCard product={item} preview={previews[index]} />} />
         </section>
       )}
       <Reviews key={reviewKey} product={reviewed} onSave={saveReview} />

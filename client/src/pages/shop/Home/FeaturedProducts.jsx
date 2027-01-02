@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useProducts } from '../../../hooks/useProducts';
-import { SHOP_GROUPS } from '../../../lib/catalog';
+import { editorialPreviews, SHOP_GROUPS } from '../../../lib/catalog';
 import Carousel from '../../../components/ui/Carousel';
 import ProductCard, { ProductPlaceholder } from '../../../components/product/ProductCard';
 
@@ -16,6 +16,8 @@ const collections = [
 export default function FeaturedProducts() {
   const [category, setCategory] = useState('');
   const products = useProducts({ category: category || undefined, sort: 'rating', limit: 8 });
+  const items = products.data?.items ?? [];
+  const previews = editorialPreviews(items);
 
   const tabs = (
     <div className="store-filter-tabs flex items-center" role="group" aria-label="Chọn bộ sưu tập">
@@ -30,8 +32,9 @@ export default function FeaturedProducts() {
   return (
     <section className="store-wrap store-section store-featured" aria-label="Bộ sưu tập sản phẩm">
       <Carousel slideKey={category} className="store-product-rail" loading={products.isPending}
-        items={products.isPending ? loadingCards : products.data?.items ?? []}
-        label="Sản phẩm" heading={tabs} renderItem={(product) => products.isPending ? <ProductPlaceholder /> : <ProductCard product={product} />}
+        items={products.isPending ? loadingCards : items}
+        label="Sản phẩm" heading={tabs}
+        renderItem={(product, index) => products.isPending ? <ProductPlaceholder /> : <ProductCard product={product} preview={previews[index]} />}
         link={<Link className="store-text-link" to={category ? `/danh-muc/${category}` : '/san-pham'}>Xem tất cả</Link>}
       />
       {products.isPending && <p className="sr-only" role="status">Đang tải sản phẩm…</p>}

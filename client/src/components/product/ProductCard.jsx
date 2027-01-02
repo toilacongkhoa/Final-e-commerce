@@ -15,16 +15,19 @@ export function ProductPlaceholder() {
   );
 }
 
-export default function ProductCard({ product, collection = false }) {
+export default function ProductCard({ product, preview = editorialImage(product), collection = false }) {
   const image = productImage(product);
   const { addToCart } = useOutletContext();
   const [open, setOpen] = useState(false);
   const [visited, setVisited] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [loadedPreview, setLoadedPreview] = useState(null);
   const close = useCallback(() => setOpen(false), []);
   const trigger = useRef(null);
   function showOptions(event) {
     trigger.current = event.currentTarget;
     setVisited(true);
+    setShowPreview(true);
     setOpen(true);
   }
   const price = vnd(product.salePrice ?? product.price);
@@ -33,7 +36,13 @@ export default function ProductCard({ product, collection = false }) {
 
   return (
     <article className={collection ? 'store-product-card collection-card' : 'store-product-card'}
-      data-open={open}>
+      data-open={open} data-preview-ready={loadedPreview === preview}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') setShowPreview(true);
+      }}
+      onFocus={(event) => {
+        if (event.target.matches(':focus-visible')) setShowPreview(true);
+      }}>
       <Link to={`/san-pham/${product.slug}`} tabIndex={open ? -1 : 0}>
         <p className="collection-brand">{product.brand?.name}</p>
         <div className="store-product-media">
@@ -50,7 +59,12 @@ export default function ProductCard({ product, collection = false }) {
           </span>
           <span className="collection-skin">{product.skinTypes.map((type) => SKIN_LABEL[type]).join(' · ')}</span>
         </div>
-        <div className="store-product-alt"><img src={editorialImage(product)} alt="" loading="lazy" /></div>
+        {showPreview && (
+          <div className="store-product-alt">
+            <img key={preview} src={preview} alt="" decoding="async"
+              onLoad={() => setLoadedPreview(preview)} onError={() => setLoadedPreview(null)} />
+          </div>
+        )}
       </Link>
       <FavoriteButton product={product} tabIndex={open ? -1 : 0} />
       {collection && (

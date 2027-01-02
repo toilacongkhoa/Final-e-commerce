@@ -30,6 +30,26 @@ const categoryImages = {
   'trang-diem': 'makeup',
 };
 
+const editorialPhotos = {
+  'sua-rua-mat': ['skin-clean', 'skin-fresh'],
+  'tay-trang': ['skin-clean', 'skin-natural'],
+  toner: ['skin-fresh', 'skin-hydrated'],
+  serum: ['skin-fresh', 'skin-hydrated', 'skin-natural'],
+  'kem-duong': ['skin-hydrated', 'skin-fresh'],
+  'chong-nang': ['skin-daylight'],
+  'mat-na': ['skin-hydrated', 'skin-natural', 'skin-fresh', 'skin-clean', 'skin-daylight'],
+  'dac-tri-mun': ['skin-natural', 'skin-fresh', 'skin-daylight'],
+  'kem-nen': ['skin-even', 'skin-hydrated'],
+  'son-moi': ['lip-soft'],
+  'trang-diem': ['skin-even', 'lip-soft'],
+};
+
+const editorialPath = (name) => `/storefront/editorial/${name}.webp`;
+
+export function categoryEditorialImage(category) {
+  return editorialPath(editorialPhotos[category]?.[0] ?? 'skin-fresh');
+}
+
 export function productImage(product) {
   const image = product.images?.find(({ url }) => url && !url.startsWith('https://picsum.photos/'));
   if (image) return image;
@@ -38,11 +58,30 @@ export function productImage(product) {
   return { url: `/storefront/${file}.webp`, alt: `Ảnh minh họa ${product.name}`, illustration: true };
 }
 
+function editorialChoices(product) {
+  const shade = sampleShade(product);
+  if (shade) return [editorialPath(`lip-${shade}`)];
+
+  const photos = editorialPhotos[product.category?.slug];
+  if (!photos) return [categoryEditorialImage()];
+  return photos.map(editorialPath);
+}
+
 export function editorialImage(product) {
-  const alternate = product.images?.[1]?.url;
-  if (alternate && !alternate.startsWith('https://picsum.photos/')) return alternate;
-  const type = sampleShade(product) ?? categoryImages[product.category?.slug] ?? 'glow';
-  return `/storefront/edit-${type}.webp`;
+  return editorialChoices(product)[0];
+}
+
+export function editorialPreviews(products) {
+  const lastUsedAt = new Map();
+  return products.map((product, index) => {
+    const choices = editorialChoices(product);
+    // Prefer the relevant image furthest from its last appearance in this list.
+    const image = choices.reduce((best, candidate) => (
+      (lastUsedAt.get(candidate) ?? -1) < (lastUsedAt.get(best) ?? -1) ? candidate : best
+    ));
+    lastUsedAt.set(image, index);
+    return image;
+  });
 }
 
 // Các tông màu trong dữ liệu mẫu là những sản phẩm có mã hàng riêng.
@@ -70,7 +109,7 @@ function sampleShade(product) {
 }
 
 export function productGallery(product) {
-  const photos = product.images.filter(({ url }) => url && !url.startsWith('https://picsum.photos/'));
+  const photos = product.images?.filter(({ url }) => url && !url.startsWith('https://picsum.photos/')) ?? [];
   if (photos.length) return photos;
   const type = categoryImages[product.category.slug];
   const texture = sampleShade(product) ?? ({
@@ -78,7 +117,7 @@ export function productGallery(product) {
   }[type] ?? 'cream');
   return [
     productImage(product),
-    { url: editorialImage(product), alt: 'Ảnh minh họa ' + product.name },
+    { url: editorialImage(product), alt: 'Ảnh minh họa kết cấu da hoặc môi' },
     { url: `/storefront/texture-${texture}.webp`, alt: 'Minh họa kết cấu mỹ phẩm' },
   ];
 }

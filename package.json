@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "docker compose up -d",
     "db:setup": "npm run migrate -w server -- --skip-seed && npm run seed -w server",
+    "db:seed-moc": "node --env-file=.env server/prisma/seed/moc.js",
     "db:reset": "npm run reset -w server",
     "test": "npm test -w server"
   },
