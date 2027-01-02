@@ -10,17 +10,17 @@ const faqs = [
   ['Làm sao tìm lại món đã lưu?', 'Nhấn biểu tượng trái tim trên sản phẩm. Mở mục Yêu thích trên cùng trình duyệt và cùng tài khoản để xem lại.', '/yeu-thich', 'Xem yêu thích'],
   ['Tra cứu mã vạch bằng cách nào?', 'Chọn ảnh chụp rõ toàn bộ mã hoặc nhập dãy số trên bao bì. GlowLab tra trong danh mục mẫu của cửa hàng.', '/tra-cuu', 'Tra mã vạch'],
   ['Dùng mã giảm giá ở đâu?', 'Nhập mã ở bước thanh toán rồi chọn Áp dụng. Bạn có thể thử LINH10 cho đơn từ 300.000 ₫, giảm 10% và tối đa 100.000 ₫.', '/gio-hang', 'Xem giỏ hàng'],
-  ['Thanh toán thử có trừ tiền không?', 'Không. Bạn chọn COD hoặc mô phỏng kết quả VNPay. GlowLab không yêu cầu số thẻ, mã OTP hay chuyển khoản.', '/chinh-sach', 'Xem chính sách'],
-  ['Mình có thể hủy đơn hoặc mua lại không?', 'Mở đơn thử trong lịch sử để hủy trước bước Đang giao. Khi mua lại, bạn có thể xem giá và số lượng hiện có trước khi thêm vào giỏ.', '/don-hang', 'Xem đơn hàng'],
+  ['Thanh toán thử có trừ tiền không?', 'Không. Bạn chọn COD hoặc thanh toán thử qua VNPay Sandbox. GlowLab không yêu cầu số thẻ, mã OTP hay chuyển khoản.', '/chinh-sach', 'Xem chính sách'],
+  ['Mình có thể hủy đơn hoặc mua lại không?', 'Mở đơn COD trong lịch sử để hủy khi còn chờ xử lý. Khi mua lại, bạn có thể xem giá và số lượng hiện có trước khi thêm vào giỏ.', '/don-hang', 'Xem đơn hàng'],
   ['Quên mật khẩu thì làm sao?', 'Bản thử có quy trình đặt lại bằng liên kết mẫu. Tính năng này chưa gửi email và không thay đổi mật khẩu đăng nhập.', '/quen-mat-khau', 'Xem quy trình'],
 ];
 
 const policies = [
   ['Phạm vi bản thử', 'GlowLab là đồ án thương mại điện tử. Danh mục, hình ảnh minh họa và các bước mua hàng dùng để trải nghiệm giao diện. Không có giao dịch hay giao hàng thật.'],
   ['Thanh toán và giao hàng', 'Bạn có thể thử trả tiền khi nhận hàng hoặc VNPay. Phí giao hàng mô phỏng là 30.000 ₫, miễn phí khi tạm tính từ 500.000 ₫ trước ưu đãi. Vui lòng dùng thông tin nhận hàng mẫu.'],
-  ['Hủy đơn và đổi trả', 'Bạn có thể hủy đơn thử khi vừa đặt hoặc đang chuẩn bị. Sau khi chuyển sang bước giao hàng, nút hủy sẽ ẩn. Không có hàng hóa để đổi trả hay khoản tiền cần hoàn.'],
+  ['Hủy đơn và đổi trả', 'Bạn có thể hủy đơn COD khi đang chờ xử lý. Sau khi chuyển sang bước giao hàng, nút hủy sẽ ẩn. Không có hàng hóa để đổi trả hay khoản tiền cần hoàn.'],
   ['Thông tin tài khoản', 'Đăng ký và đăng nhập có kết nối máy chủ. Skin Quiz gửi câu trả lời để tạo gợi ý. Bản nháp giao hàng chỉ giữ trong bộ nhớ cho đến khi đặt đơn, tải lại trang hoặc đổi tài khoản.'],
-  ['Dữ liệu trên thiết bị', 'Giỏ hàng được dùng chung trên trình duyệt. Danh sách yêu thích được tách theo tài khoản. Đơn và đánh giá thử được lưu trong phiên của tab. Nếu dùng máy chung, hãy xóa dữ liệu trang sau khi trải nghiệm.'],
+  ['Dữ liệu trên thiết bị', 'Giỏ khách lưu trên trình duyệt và được gộp vào tài khoản khi đăng nhập. Đơn hàng và thông tin nhận hàng được lưu trên máy chủ. Đánh giá thử lưu trong tab. Nếu dùng máy chung, hãy xóa dữ liệu trang sau khi trải nghiệm.'],
   ['Thống kê truy cập', 'GlowLab ghi nhận lượt xem, thao tác mua sắm và mã phiên để thống kê. Nếu bạn đến từ một liên kết chiến dịch, nguồn giới thiệu được dùng để thống kê trong tối đa 30 ngày.'],
 ];
 

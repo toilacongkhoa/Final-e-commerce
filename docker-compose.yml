@@ -29,6 +29,7 @@ services:
     <<: *node
     working_dir: /app
     environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       DATABASE_URL: mysql://root:glowlab@mysql:3306/glowlab
     # Prisma cần openssl; image slim không có sẵn
     command: >

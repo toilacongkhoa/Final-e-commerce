@@ -1,14 +1,69 @@
-// Chủ sở hữu: SV1 (tuần 2). Luồng chi tiết: docs/THIET_KE_HE_THONG.md mục 6.3.
 import { Router } from 'express';
-import { notImplemented } from '../../lib/httpError.js';
+import { z } from 'zod';
+import { env } from '../../config/env.js';
+import { prisma } from '../../lib/prisma.js';
+import { ah, HttpError } from '../../lib/httpError.js';
+import { clientIp } from '../../lib/request.js';
+import { requireAuth } from '../../middlewares/auth.js';
+import { validate } from '../../middlewares/validate.js';
+import { configured, createPaymentUrl, paymentWindow } from '../../services/vnpay.js';
+import { checkout } from '../checkout/checkout.routes.js';
+import { placeOrder } from '../checkout/checkout.service.js';
+import { settle } from './settle.js';
 
 const router = Router();
+const body = z.union([
+  checkout.extend({ method: z.literal('VNPAY') }),
+  z.object({ orderCode: z.string().trim().min(1).max(64) }).strict(),
+]);
 
-// TODO(SV1): kiểm tra đơn thuộc user + PENDING, tạo Payment(txnRef), gọi createPaymentUrl() trong services/vnpay.js
-router.post('/vnpay/create', notImplemented('SV1', 'tạo URL thanh toán VNPay'));
-// TODO(SV1): verifyReturn(req.query) → đối chiếu txnRef + amount → idempotent cập nhật PAID → redirect về APP_URL/thanh-toan/ket-qua
-router.get('/vnpay/return', notImplemented('SV1', 'VNPay return URL'));
-// TODO(SV1): giống return nhưng trả JSON { RspCode, Message } theo chuẩn VNPay
-router.get('/vnpay/ipn', notImplemented('SV1', 'VNPay IPN'));
+router.get('/vnpay/status', (_req, res) => res.json({ enabled: configured() }));
+router.post('/vnpay/create', requireAuth, validate({ body }), ah(async (req, res) => {
+  if (!configured()) throw new HttpError(503, 'Cửa hàng chưa cấu hình VNPay Sandbox. Hãy chọn COD.');
+  const input = req.valid.body;
+  const userId = req.user.id;
+  const result = await prisma.$transaction(async db => {
+    const code = input.orderCode ?? (await placeOrder(db, userId, input)).code;
+    const payment = await db.payment.findFirst({
+      where: { order: { code, userId, paymentMethod: 'VNPAY', checkoutKey: { not: null } }, provider: 'VNPAY' },
+      include: { order: true },
+    });
+    if (!payment) throw new HttpError(404, 'Không tìm thấy giao dịch của bạn.');
+    const { order, amount, txnRef, createdAt } = payment;
+    if (order.status !== 'PENDING' || order.paidAt || payment.status !== 'PENDING' || amount !== order.total) {
+      throw new HttpError(409, 'Giao dịch đã xử lý. Hãy kiểm tra Đơn hàng của tôi.');
+    }
+    if (Date.now() >= +createdAt + paymentWindow) {
+      throw new HttpError(409, 'Liên kết đã hết hạn. Hệ thống đang đối soát giao dịch.');
+    }
+    const ip = clientIp(req).replace(/^::ffff:/, '');
+    const url = createPaymentUrl({ txnRef, amount, orderInfo: 'Thanh toan don ' + txnRef,
+      ipAddr: ip === '::1' ? '127.0.0.1' : ip, now: createdAt });
+    return { code, url };
+  });
+  res.set('Cache-Control', 'no-store').json(result);
+}));
+
+router.get('/vnpay/ipn', ah(async (req, res) => {
+  try {
+    const { RspCode, Message } = await settle(req.query);
+    res.json({ RspCode, Message });
+  } catch {
+    res.json({ RspCode: '99', Message: 'Processing error' });
+  }
+}));
+
+router.get('/vnpay/return', ah(async (req, res) => {
+  const target = new URL('/thanh-toan/ket-qua', env.APP_URL);
+  // Sandbox chạy localhost có thể không nhận được IPN. Chỉ xử lý phản hồi đã xác minh.
+  try {
+    const { code } = await settle(req.query);
+    if (code) target.searchParams.set('ma', code);
+    else target.searchParams.set('loi', 'vnpay');
+  } catch {
+    target.searchParams.set('loi', 'vnpay');
+  }
+  res.redirect(303, target.toString());
+}));
 
 export default router;

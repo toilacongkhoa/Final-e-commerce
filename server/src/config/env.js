@@ -13,8 +13,9 @@ const schema = z.object({
   VNPAY_HASH_SECRET: z.string().default(''),
   VNPAY_URL: z.string().default('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
   VNPAY_RETURN_URL: z.string().default('http://localhost:8080/api/payments/vnpay/return'),
+  INVOICE_SECRET: z.string().default(''),
   GEMINI_API_KEY: z.string().default(''),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().default('gemini-flash-lite-latest'),
 });
 
 const parsed = schema.safeParse(process.env);

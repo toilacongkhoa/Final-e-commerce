@@ -1,4 +1,5 @@
 // Chủ sở hữu: SV1. Tìm kiếm & lọc đa tiêu chí, chi tiết, tra cứu barcode.
+import { cardSelect } from './card.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
@@ -26,14 +27,6 @@ const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(48).default(12),
 });
-
-const cardSelect = {
-  id: true, name: true, slug: true, price: true, salePrice: true, ratingAvg: true, ratingCount: true,
-  skinTypes: true, concerns: true, stock: true,
-  brand: { select: { name: true, slug: true } },
-  category: { select: { name: true, slug: true } },
-  images: { select: { url: true, alt: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
-};
 
 router.get('/', validate({ query: listQuery }), ah(async (req, res) => {
   const { q, category, brand, skin, concern, min, max, sort, page, limit } = req.valid.query;

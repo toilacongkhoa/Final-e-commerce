@@ -20,7 +20,7 @@ export const orderStatus = {
 export function transitions(row) {
   if (row.status === 'PENDING') {
     if (row.paidAt) return ['SHIPPING'];
-    return row.paymentMethod === 'COD' ? ['SHIPPING', 'CANCELLED'] : ['CANCELLED'];
+    return row.paymentMethod === 'COD' ? ['SHIPPING', 'CANCELLED'] : [];
   }
   if (row.status === 'PAID') return ['SHIPPING'];
   if (row.status === 'SHIPPING' && (row.paidAt || row.paymentMethod === 'COD')) return ['COMPLETED'];

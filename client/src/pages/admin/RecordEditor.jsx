@@ -1,4 +1,5 @@
 import { vnd } from '../../lib/format';
+import { giftLabel } from '../../components/cart/GiftBag';
 import { orderStatus, transitions } from './sections';
 
 const numeric = ['money', 'number', 'percent', 'brands', 'categories', 'kols'];
@@ -82,10 +83,12 @@ export function OrderEditor({ row, save, close, pending, error }) {
       save({ status: new FormData(event.currentTarget).get('status') });
     }}>
       <h2>{row.code}</h2>
-      <p>{row.receiverName} · {row.province}</p>
+      <p>{row.receiverName} · {row.phone}</p>
+      <p>{row.addressLine}, {row.province}</p>
+      {row.giftBag && <p>{giftLabel(row.giftBag)}</p>}
       <p>{row.paymentMethod} · {orderStatus[row.status]} · {row.utmSource || 'Trực tiếp'}</p>
       <div className="admin-lines">
-        {row.items.map((item, i) => <div key={i}><span>{item.qty} × {item.product.name}</span>
+        {row.items.map((item, i) => <div key={i}><span>{item.qty} × {item.productName ?? item.product.name}</span>
           <strong>{vnd(item.unitPrice * item.qty)}</strong></div>)}
         <div>Tạm tính<strong>{vnd(row.subtotal)}</strong></div>
         <div>Giảm giá {row.voucher?.code}<strong>−{vnd(row.discount)}</strong></div>

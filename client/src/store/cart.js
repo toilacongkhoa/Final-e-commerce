@@ -1,10 +1,12 @@
-// Giỏ hàng phía client (lưu localStorage). TODO(SV2, tuần 2): đồng bộ với /api/cart khi đăng nhập
-// để server phát hiện giỏ hàng bỏ quên.
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { track } from '../lib/tracker';
 
 export const useCart = create(persist((set, get) => ({
+  owner: null,
+  revision: null,
+  syncing: false,
+  syncError: '',
   items: [],
   giftBag: null,
   removed: null,
@@ -50,7 +52,7 @@ export const useCart = create(persist((set, get) => ({
   clear() { set({ items: [], giftBag: null, removed: null }); },
 }), {
   name: 'gl_cart',
-  partialize: ({ items, giftBag }) => ({ items, giftBag }),
+  partialize: ({ owner, items, giftBag }) => owner ? {} : { items, giftBag },
 }));
 
 export const cartCount = (s) => s.items.reduce((n, i) => n + i.qty, 0);

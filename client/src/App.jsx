@@ -6,7 +6,7 @@ import Home from './pages/shop/Home/Home';
 import Collection from './pages/shop/Collection/Collection';
 import ProductDetail from './pages/shop/ProductDetail/ProductDetail';
 import Cart from './pages/shop/Cart';
-import Payment from './pages/shop/Payment';
+import VerifyInvoice from './pages/shop/VerifyInvoice';
 import Checkout from './pages/shop/Checkout';
 import Barcode from './pages/shop/Barcode';
 import Ingredient from './pages/shop/Ingredient';
@@ -20,6 +20,7 @@ import Information from './pages/shop/Information';
 import Account from './pages/shop/Account';
 import NotFound from './pages/shop/NotFound';
 import { useAuth } from './store/auth';
+import useCartSync from './hooks/useCartSync';
 import { track } from './lib/tracker';
 
 const SkinQuiz = lazy(() => import('./pages/shop/SkinQuiz'));
@@ -38,6 +39,7 @@ function RequireRole({ roles, children }) {
 }
 
 export default function App() {
+  useCartSync();
   const location = useLocation();
   const init = useAuth((s) => s.init);
 
@@ -61,7 +63,7 @@ export default function App() {
           <Route path="thanh-phan/:slug?" element={<Ingredient />} />
           <Route path="gio-hang" element={<Cart />} />
           <Route path="thanh-toan" element={<Checkout />} />
-          <Route path="thanh-toan/vnpay" element={<Payment />} />
+          <Route path="verify/:code" element={<VerifyInvoice />} />
           <Route path="thanh-toan/ket-qua" element={<OrderDetail result />} />
           <Route path="don-hang" element={<Account historyOnly />} />
           <Route path="don-hang/:code" element={<OrderDetail />} />

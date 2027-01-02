@@ -5,6 +5,8 @@ import { useCart } from '../../store/cart';
 import useShopScroll from '../../hooks/useShopScroll';
 import { productImage } from '../../lib/catalog';
 import CartDrawer from '../cart/CartDrawer';
+import ChatProvider from '../chat/ChatProvider';
+import ChatLauncher from '../chat/ChatLauncher';
 import Header from './Header';
 import Footer from './Footer';
 import './ShopLayout.css';
@@ -61,9 +63,12 @@ export default function ShopLayout() {
     <div onLoadCapture={revealImage} className={isCollection ? 'storefront collection' : 'storefront'}>
       <a className="store-skip" href="#store-main">Đến nội dung</a>
       <Header isCollection={isCollection} onOpenCart={showCart} />
-      <main id="store-main" className={pathname === '/' ? 'store-main' : 'store-main store-wrap store-page'}>
-        <Outlet key={userId ?? 'guest'} context={{ addToCart, addExtras, compact, setCompact, drafts }} />
-      </main>
+      <ChatProvider key={userId ?? 'guest'}>
+        <main id="store-main" className={pathname === '/' ? 'store-main' : 'store-main store-wrap store-page'}>
+          <Outlet context={{ addToCart, addExtras, compact, setCompact, drafts }} />
+        </main>
+        <ChatLauncher />
+      </ChatProvider>
       <CartDrawer dialogRef={cartDialog} notice={cartNotice} />
       <Footer isCollection={isCollection || pathname === '/'} />
     </div>

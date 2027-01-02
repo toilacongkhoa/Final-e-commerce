@@ -29,9 +29,9 @@ const resources = {
     model: 'order',
     select: {
       ...fields('id', 'code', 'createdAt', 'receiverName', 'paymentMethod', 'subtotal', 'discount', 'shippingFee',
-        'total', 'status', 'province', 'utmSource', 'paidAt'),
+        'total', 'status', 'phone', 'addressLine', 'province', 'giftBag', 'utmSource', 'paidAt'),
       voucher: { select: { code: true } },
-      items: { select: { qty: true, unitPrice: true, product: { select: { name: true } } } },
+      items: { select: { qty: true, unitPrice: true, productName: true, product: { select: { name: true } } } },
     },
     search: ['code', 'receiverName', 'phone', 'province', 'voucher.code'],
     sort: ['code', 'createdAt', 'receiverName', 'paymentMethod', 'total', 'status'],

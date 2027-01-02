@@ -16,8 +16,10 @@ const vnDate = (d = new Date()) => {
   return `${t.getUTCFullYear()}${p(t.getUTCMonth() + 1)}${p(t.getUTCDate())}${p(t.getUTCHours())}${p(t.getUTCMinutes())}${p(t.getUTCSeconds())}`;
 };
 
-export function createPaymentUrl({ txnRef, amount, orderInfo, ipAddr, bankCode }) {
-  const now = new Date();
+export const paymentWindow = 15 * 60_000;
+export const configured = () => Boolean(env.VNPAY_TMN_CODE.trim() && env.VNPAY_HASH_SECRET.trim());
+
+export function createPaymentUrl({ txnRef, amount, orderInfo, ipAddr, bankCode, now = new Date() }) {
   const params = {
     vnp_Version: '2.1.0',
     vnp_Command: 'pay',
@@ -31,7 +33,7 @@ export function createPaymentUrl({ txnRef, amount, orderInfo, ipAddr, bankCode }
     vnp_ReturnUrl: env.VNPAY_RETURN_URL,
     vnp_IpAddr: ipAddr,
     vnp_CreateDate: vnDate(now),
-    vnp_ExpireDate: vnDate(new Date(now.getTime() + 15 * 60_000)),
+    vnp_ExpireDate: vnDate(new Date(now.getTime() + paymentWindow)),
     ...(bankCode && { vnp_BankCode: bankCode }),
   };
   const query = buildQuery(params);
@@ -42,8 +44,9 @@ export function createPaymentUrl({ txnRef, amount, orderInfo, ipAddr, bankCode }
 export function verifyReturn(query) {
   const { vnp_SecureHash: received, vnp_SecureHashType: _t, ...rest } = query;
   const vnpParams = Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith('vnp_')));
+  if (!Object.values(vnpParams).every(value => typeof value === 'string')) return { valid: false, params: {} };
   const expected = sign(buildQuery(vnpParams));
-  const valid = typeof received === 'string' && received.length === expected.length &&
+  const valid = typeof received === 'string' && /^[0-9a-f]{128}$/i.test(received) &&
     crypto.timingSafeEqual(Buffer.from(received.toLowerCase()), Buffer.from(expected));
   return { valid, params: vnpParams };
 }

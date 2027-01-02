@@ -53,6 +53,7 @@ function EmptyCartLinks({ onNavigate }) {
 export default function CartContents({ onNavigate, notice }) {
   const items = useCart((state) => state.items);
   const removed = useCart((state) => state.removed);
+  const syncError = useCart((state) => state.syncError);
   const undoRemove = useCart((state) => state.undoRemove);
   const count = useCart(cartCount);
   const total = useCart(cartTotal);
@@ -78,6 +79,8 @@ export default function CartContents({ onNavigate, notice }) {
   return (
     <div className="cart-shell" data-empty={!count}>
       <CartHeader count={count} total={total} onNavigate={onNavigate} />
+      {syncError && <p className="cart-notice" role="alert">{syncError}{' '}
+        <button className="store-text-link" onClick={() => window.location.reload()}>Tải lại giỏ</button></p>}
       {notice?.items === items && <p className="cart-notice" role="status">{notice.message}</p>}
       <div ref={scroll} className="cart-scroll">
         <ul className="cart-lines" aria-label="Sản phẩm trong giỏ">

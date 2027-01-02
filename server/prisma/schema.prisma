@@ -224,6 +224,8 @@ model QuizResult {
 // ---------- Giỏ hàng & đơn hàng ----------
 
 model Cart {
+  revision  String?    @unique
+  giftBag   Json?      @map("gift_bag")
   id        Int        @id @default(autoincrement())
   userId    Int?       @map("user_id")
   sessionId String?    @map("session_id")
@@ -234,6 +236,7 @@ model Cart {
   items     CartItem[]
 
   @@index([status, updatedAt])
+  @@index([userId, status])
   @@map("carts")
 }
 
@@ -249,6 +252,10 @@ model CartItem {
 }
 
 model Order {
+  checkoutKey   String?       @unique @map("checkout_key")
+  sessionId     String?       @map("session_id")
+  contactEmail  String?       @map("contact_email")
+  giftBag       Json?         @map("gift_bag")
   id            Int           @id @default(autoincrement())
   code          String        @unique
   userId        Int           @map("user_id")
@@ -283,6 +290,7 @@ model Order {
 }
 
 model OrderItem {
+  productName String? @map("product_name")
   orderId   Int     @map("order_id")
   productId Int     @map("product_id")
   qty       Int

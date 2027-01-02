@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { listOrders } from '../../services/order.service';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { confirmAction, notify } from '../../store/feedback';
@@ -87,9 +89,13 @@ function AccountProfile({ user }) {
   );
 }
 
-function OrderList({ orders, historyOnly }) {
+function OrderList({ user, historyOnly }) {
+  const query = useQuery({ queryKey: ['orders', user?.id], queryFn: listOrders, enabled: !!user, staleTime: 0 });
+  const orders = [...(query.data ?? []), ...readOrders(user)].sort((a, b) => b.date - a.date);
   const [search, setSearch] = useShopDraft('orderSearch', '');
   const [method, setMethod] = useShopDraft('orderMethod', '');
+  if (user && query.isPending) return <p role="status">Đang tải đơn hàng…</p>;
+  if (query.isError) return <p role="alert">Chưa tải được đơn hàng. <button className="store-text-link" onClick={() => query.refetch()}>Thử lại</button></p>;
   const term = normalize(search.trim());
   const matches = historyOnly ? orders.filter((order) => (!method || order.method === method)
     && [order.ref, ...order.items.map((item) => item.name)].some((value) => normalize(value).includes(term)))
@@ -108,7 +114,7 @@ function OrderList({ orders, historyOnly }) {
           <option>COD</option><option>VNPay</option>
         </select>
       </div>}
-      <p className="gl-note" role="status">{historyOnly && orders.length > 0 && matches.length + ' kết quả · '}Đơn thử chỉ được lưu trong tab này.</p>
+      <p className="gl-note" role="status">{historyOnly && orders.length > 0 && matches.length + ' kết quả · '}{user ? 'Đơn hàng được lưu trong tài khoản.' : 'Đăng nhập để xem đơn hàng.'}</p>
       {matches.map((order) => {
         const first = order.items[0];
         const count = order.items.reduce((sum, item) => sum + item.qty, 0);
@@ -117,7 +123,7 @@ function OrderList({ orders, historyOnly }) {
             <img src={first.image} alt="" />
             <span><small>{order.ref} · {new Date(order.date).toLocaleDateString('vi-VN')}</small>
               <strong>{first.name}{order.items.length > 1 ? ' và ' + (order.items.length - 1) + ' món khác' : ''}</strong>
-              <small>{count} sản phẩm · {order.method} · {orderStatus(order)}</small>
+              <small>{count} sản phẩm · {order.method}{!order.persisted && ' (mô phỏng)'} · {orderStatus(order)}</small>
             </span>
             <span>{vnd(order.total)} ↗</span>
           </Link>
@@ -158,7 +164,7 @@ export default function Account({ historyOnly = false }) {
         </>}
       </div>
       {!historyOnly && <AccountProfile user={user} />}
-      <OrderList orders={readOrders(user)} historyOnly={historyOnly} />
+      <OrderList user={user} historyOnly={historyOnly} />
     </div>
   );
 }

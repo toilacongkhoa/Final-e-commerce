@@ -16,9 +16,10 @@ import quizRoutes from './modules/quiz/quiz.routes.js';
 import paymentRoutes from './modules/payments/payments.routes.js';
 import adminRouter from './modules/admin/admin.routes.js';
 import analyticsRoutes from './modules/analytics/analytics.routes.js';
-import {
-  cartRouter, chatRouter, ingredientsRouter, ordersRouter, verifyRouter, vouchersRouter,
-} from './modules/stubs/index.js';
+import { cartRouter, ordersRouter, vouchersRouter } from './modules/checkout/checkout.routes.js';
+import { invoiceRouter, verifyRouter } from './modules/invoices/invoices.js';
+import { chatRouter } from './modules/chat/chat.routes.js';
+import { ingredientsRouter } from './modules/stubs/index.js';
 import { prisma } from './lib/prisma.js';
 
 export function createApp() {
@@ -54,7 +55,7 @@ export function createApp() {
   app.use('/api/payments', paymentRoutes);
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/cart', cartRouter);
-  app.use('/api/orders', ordersRouter);
+  app.use('/api/orders', invoiceRouter, ordersRouter);
   app.use('/api/vouchers', vouchersRouter);
   app.use('/api/chat', chatRouter);
   app.use('/api/ingredients', ingredientsRouter);

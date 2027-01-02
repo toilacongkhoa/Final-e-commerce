@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { getOrder } from '../../services/order.service';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { readOrders } from '../../lib/demoOrders';
 import { useAuth } from '../../store/auth';
@@ -9,6 +10,7 @@ import Modal from '../../components/ui/Modal';
 import { getProduct } from '../../services/product.service';
 import { vnd } from '../../lib/format';
 import { useCart } from '../../store/cart';
+import OrderPayment from './OrderPayment';
 import OrderProgress from './OrderProgress';
 import OrderSummary from './OrderSummary';
 
@@ -70,29 +72,51 @@ export default function OrderDetail({ result }) {
   const { code } = useParams();
   const [updated, setProgress] = useState(null);
   const [params] = useSearchParams();
-  if (!ready) return <p className="store-status">Đang tải…</p>;
   const ref = code ?? params.get('ma');
-  const order = updated && updated.ref === ref ? updated : readOrders(user).find((item) => item.ref === ref);
+  const demo = readOrders(user).find(item => item.ref === ref);
+  const enabled = !!(ready && user && ref && !demo);
+  const query = useQuery({
+    queryKey: ['orders', user?.id, ref], queryFn: () => getOrder(ref), enabled, staleTime: 0, retry: false,
+    refetchInterval: ({ state }) => state.data?.paymentMethod === 'VNPAY' && state.data.status === 'PENDING' ? 10000 : false,
+  });
+  if (!ready || (enabled && query.isPending)) return <p className="store-status">Đang tải…</p>;
+  if (query.isError && query.error.response?.status !== 404) return (
+    <section className="gl-empty"><p role="alert">Chưa tải được đơn hàng.</p>
+      <Button onClick={() => query.refetch()}>Thử lại</Button></section>
+  );
+  const order = demo ? (updated?.ref === ref ? updated : demo) : query.data;
+  if (params.get('loi') === 'vnpay') return (
+    <section className="gl-empty"><h1 className="store-heading">Chưa xác minh được thanh toán</h1>
+      <p>Kiểm tra trạng thái đơn trước khi thử lại.</p><Button to="/don-hang">Xem đơn hàng</Button></section>
+  );
   if (!order) return (
     <section className="gl-empty">
-      <h1 className="store-heading">Không tìm thấy đơn thử</h1>
+      <h1 className="store-heading">Không tìm thấy đơn hàng</h1>
       <Button to="/don-hang">Xem đơn hàng</Button>
     </section>
   );
   return (
     <section className="gl-flow gl-order">
-      <Seo title={`Đơn thử ${order.ref}`} />
+      <Seo title={`Đơn hàng ${order.ref}`} />
       <div className="gl-columns">
         <div className="gl-form">
           <p className="gl-label">{order.ref} · {new Date(order.date).toLocaleDateString('vi-VN')}</p>
-          <h1 className="store-heading">{order.cancelled ? 'Đơn thử đã hủy' : !result ? 'Chi tiết đơn hàng' : order.method === 'VNPay' ? 'Thanh toán thử thành công' : 'Đã tạo đơn thử'}</h1>
-          <p>{order.method === 'COD' ? 'Thanh toán khi nhận hàng' : 'VNPay · mô phỏng'} · Không thu tiền hay giao hàng.</p>
+          <h1 className="store-heading">{order.cancelled ? 'Đơn hàng đã hủy' : !result ? 'Chi tiết đơn hàng' :
+            order.paymentMethod === 'VNPAY' ? order.paidAt ? 'Thanh toán thành công' : 'Chờ xác nhận thanh toán' :
+            order.persisted ? 'Đặt hàng thành công' : 'Thanh toán thử thành công'}</h1>
+          <p>{order.method === 'COD' ? 'Thanh toán khi nhận hàng' : 'VNPay'}{!order.persisted && ' · Mô phỏng'}</p>
+          {order.persisted && <div className="gl-recipient">
+            <strong>{order.receiverName} · {order.phone}</strong>
+            <p>{order.addressLine}, {order.province}</p>
+            {order.contactEmail && <p>{order.contactEmail}</p>}
+          </div>}
+          {order.persisted && <OrderPayment order={order} />}
           <OrderProgress order={order} onChange={setProgress} />
           <div className="gl-row gl-order-links">
             <Button to="/don-hang">Đơn của tôi</Button>
             <Button onClick={() => window.print()}>In bản tóm tắt</Button>
           </div>
-          {result ? <Button primary to="/san-pham">Tiếp tục mua sắm ↗</Button> : <BuyAgain items={order.items} />}
+          {result && !order.cancelled ? <Button primary to="/san-pham">Tiếp tục mua sắm ↗</Button> : <BuyAgain items={order.items} />}
         </div>
         <OrderSummary order={order} />
       </div>

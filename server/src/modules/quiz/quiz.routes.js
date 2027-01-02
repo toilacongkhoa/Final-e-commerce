@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { QUESTIONS, CONCERN_IDS } from './questions.js';
+import { recommend } from './routine.js';
 import { scoreQuiz } from './scoring.js';
 import { ah } from '../../lib/httpError.js';
 import { optionalAuth } from '../../middlewares/auth.js';
@@ -19,21 +20,27 @@ router.get('/questions', (_req, res) => {
 
 const submitSchema = z.object({
   sessionId: z.string().min(8).max(64),
-  answers: z.object({ concerns: z.array(z.enum(CONCERN_IDS)).max(6).default([]) }).catchall(z.string().max(2)),
+  answers: z.object({
+    ...Object.fromEntries(QUESTIONS.filter(q => !q.multiple).map(q => [q.id, z.enum(q.options.map(o => o.id))])),
+    concerns: z.array(z.enum(CONCERN_IDS)).max(6).default([]).transform(values => [...new Set(values)]),
+  }).strict(),
 });
 
 router.post('/submit', optionalAuth, validate({ body: submitSchema }), ah(async (req, res) => {
   const { sessionId, answers } = req.valid.body;
   const result = scoreQuiz(answers);
 
-  // TODO(SV1, tuần 2): chọn sản phẩm cho từng bước routine theo mục 6.1
-  // (khớp skin_type, giao nhiều concerns nhất, rating cao, còn hàng, loại thành phần irritant nếu da nhạy cảm).
-  const routine = [];
-
-  const saved = await prisma.quizResult.create({
-    data: { userId: req.user?.id ?? null, sessionId, answers, skinType: result.skinType, concerns: result.concerns, routine },
+  const routine = await recommend(prisma, result);
+  const saved = await prisma.$transaction(async db => {
+    if (req.user) await db.user.update({ where: { id: req.user.id }, data: { skinType: result.skinType } });
+    return db.quizResult.create({
+      data: { userId: req.user?.id ?? null, sessionId, answers, skinType: result.skinType,
+        concerns: result.concerns, routine: routine.map(({ slug, items }) => ({
+          slug, productId: items[0]?.id ?? null, alternatives: items.slice(1).map(item => item.id),
+        })) },
+      select: { id: true },
+    });
   });
-  if (req.user) await prisma.user.update({ where: { id: req.user.id }, data: { skinType: result.skinType } });
   res.json({ id: saved.id, ...result, routine });
 }));
 

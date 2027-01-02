@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { vnd } from '../../lib/format';
 import { productImage } from '../../lib/catalog';
 import Button from '../../components/ui/Button';
@@ -8,7 +7,7 @@ import Modal from '../../components/ui/Modal';
 import Seo from '../../components/Seo';
 import SkinProfile from './quiz/SkinProfile';
 import { twoDigits } from './quiz/quizDetails';
-import { getRoutine, priceOf, reasonFor, visibleSteps } from './quiz/routine';
+import { priceOf, reasonFor, visibleSteps } from './quiz/routine';
 import './quiz/Routine.css';
 
 function Alternatives({ step, result, choose }) {
@@ -64,11 +63,7 @@ function RoutineItem({ step, index, result, choose, toggle }) {
 export default function Routine({ result, questions, answers, choices, setChoices, reset, edit }) {
   const { addExtras } = useOutletContext();
   const { day = true, simple = false, selected = {}, excluded = [] } = choices;
-  const routine = useQuery({
-    queryKey: ['routine', result.id],
-    queryFn: () => getRoutine(result),
-  });
-  const steps = visibleSteps(routine.data ?? [], choices);
+  const steps = visibleSteps(result.routine, choices);
   const products = steps.filter((step) => step.included && step.product).map((step) => step.product);
   const total = products.reduce((sum, product) => sum + priceOf(product), 0);
   const update = (changes) => setChoices({ ...choices, ...changes });
@@ -94,8 +89,6 @@ export default function Routine({ result, questions, answers, choices, setChoice
           ? answers.q7 === 'a' ? 'Bạn đã dùng kem chống nắng hằng ngày. Bỏ chọn món này nếu bạn vẫn còn ở nhà.'
             : 'Bạn chưa dùng kem chống nắng mỗi ngày. GlowLab gợi ý thêm bước này vào cuối buổi sáng.'
           : 'Buổi tối bỏ qua bước chống nắng. Đổi món ở bước dùng chung sẽ cập nhật cả hai buổi.'}</p>
-        {routine.isPending && <p role="status">Đang tìm sản phẩm theo câu trả lời của bạn…</p>}
-        {routine.isError && <p role="alert">Chưa tải được gợi ý. <button className="store-text-link" onClick={() => routine.refetch()}>Thử lại</button></p>}
         {steps.length > 0 && <>
           <ol key={String(day) + simple} className="quiz-list">
             {steps.map((step, index) => (

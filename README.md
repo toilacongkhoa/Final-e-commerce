@@ -33,6 +33,35 @@ npm run db:setup
 
 Phần gửi email (xác nhận đơn, nhắc giỏ hàng, nhắc mua lại) **chưa triển khai**: thiết kế ở mục 6.4 của tài liệu thiết kế.
 
+## Kiểm tra đơn COD
+
+MySQL 8.4 chạy trong Docker. Không cần cài MySQL Server hoặc Workbench trên Windows. Với database đã có dữ liệu, khi khởi động lại container API, Prisma chạy `migrate deploy` để cập nhật bảng. Không chạy lại `db:setup` nếu cần giữ dữ liệu.
+
+1. Thêm sản phẩm vào giỏ, đăng nhập bằng tài khoản khách rồi mở thanh toán. Giỏ khách được gộp vào giỏ của tài khoản. Dùng thông tin nhận hàng mẫu vì đơn COD được lưu trên máy chủ.
+2. Chọn COD và xác nhận. Giá, tồn kho, phí vận chuyển và voucher được kiểm tra lại trên máy chủ.
+3. Tra mã đơn tại `/don-hang` và `/admin/don-hang` bằng hai tài khoản tương ứng. Hủy khi đơn còn chờ xử lý sẽ hoàn kho và lượt mã.
+4. Để thử giao hàng, chuyển đơn sang đang giao rồi hoàn thành ở trang quản trị. Doanh thu tính từ khi đang giao. Hoàn thành COD ghi nhận thu tiền và sự kiện `purchase`. Chọn khoảng ngày có ngày đặt đơn trên dashboard.
+
+## VNPay Sandbox
+
+Điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` do [VNPay Sandbox](https://sandbox.vnpayment.vn/devreg/) cấp vào `.env`. Khi thiếu cấu hình, trang thanh toán chỉ cho chọn COD. Dùng thẻ thử nghiệm trên cổng Sandbox. Không nhập thông tin ngân hàng thật. Sau khi thay đổi cấu hình, chạy `docker compose up -d --force-recreate api web`.
+
+* `APP_URL` trỏ đến giao diện, mặc định là `http://localhost:5173`. Đặt `VNPAY_RETURN_URL` trỏ đến API, mặc định là `http://localhost:8080/api/payments/vnpay/return`. Nếu có địa chỉ HTTPS công khai cho máy chủ, khai báo đường dẫn `/api/payments/vnpay/ipn` với VNPay.
+* `POST /api/payments/vnpay/create` nhận thông tin checkout với `method=VNPAY` hoặc `orderCode` của đơn đang chờ. Liên kết dùng trong 15 phút. Kho và voucher được giữ ngay lúc đặt. Hệ thống trả lại khi cổng báo thất bại hoặc khi không có xác nhận sau 30 phút, kiểm tra mỗi 5 phút.
+* Trong bản Sandbox chạy localhost, cả Return và IPN đều kiểm tra chữ ký, mã merchant, mã giao dịch, số tiền và kết quả trước khi ghi nhận. Hai đường dẫn dùng chung giao dịch MySQL để ghi doanh thu và sự kiện mua hàng một lần. Nếu cổng báo thành công sau khi hết thời gian giữ hàng, cần đối soát thủ công. Đây là cấu hình dùng cho đồ án.
+
+## Hóa đơn PDF và xác thực QR
+
+Mở đơn đã thanh toán trong `/don-hang` rồi chọn **Tải hóa đơn PDF + QR**. Chủ đơn có thể tải PDF qua `GET /api/orders/:code/invoice.pdf`. QR dẫn tới trang đối chiếu công khai, chỉ hiển thị mã đơn, ngày thu tiền, trạng thái và tổng tiền. Quét bằng điện thoại cần đặt `APP_URL` thành địa chỉ web mà điện thoại truy cập được trước khi tạo PDF. Khi chạy localhost có thể bấm trực tiếp vào QR trong trình đọc PDF.
+
+Đặt `INVOICE_SECRET` thành chuỗi ngẫu nhiên riêng và giữ ổn định. Nếu để trống, hệ thống dùng khóa JWT access. Đổi khóa làm mất hiệu lực QR đã tạo. Đây là chứng từ mô phỏng cho đồ án.
+
+## Skin Quiz và Gemini
+
+Tại `/skin-quiz`, máy chủ lọc theo loại da, tồn kho, vấn đề da và thành phần có thể kích ứng. Mỗi kết quả lưu mã sản phẩm chính và các lựa chọn thay thế cho 5 bước trong `quiz_results.routine`. Thay đổi thủ công sau khi nhận gợi ý chỉ áp dụng cho lần mua hiện tại.
+
+Đặt `GEMINI_API_KEY` trong môi trường máy chủ hoặc `.env`. Model mặc định là `gemini-flash-lite-latest`, có thể đổi qua `GEMINI_MODEL`. Tại `/tu-van`, Gemini phân tích nhu cầu và ngân sách trước khi tư vấn. Nếu còn thiếu thông tin, trợ lý hỏi lại. Khi có đủ tiêu chí, máy chủ lọc giá sau giảm và tồn kho, sau đó gửi tối đa 20 ứng viên để Gemini chọn tối đa 5 sản phẩm kèm lý do. Câu hỏi, tối đa 6 tin nhắn gần nhất, tiêu chí và hồ sơ da từ quiz có thể được gửi tới Gemini. Lịch sử nằm trong bộ nhớ trang. Nút **Xóa trò chuyện** đặt lại cả lịch sử lẫn tiêu chí. Không gửi tên, email hoặc mã tài khoản từ hồ sơ. Tránh nhập thông tin cá nhân vào câu hỏi. Nếu thiếu khóa hoặc dịch vụ gặp lỗi, giao diện ghi rõ gợi ý đến từ danh mục.
+
 ## Hướng dẫn kết nối MySQL Workbench với MySQL trong Docker
 
 Sau khi chạy `npm run dev`, mở MySQL Workbench, nhấn dấu **+** cạnh **MySQL Connections** và điền các thông số của môi trường phát triển.
