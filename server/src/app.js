@@ -51,7 +51,9 @@ export function createApp() {
 
   app.get('/api/health', async (_req, res) => {
     await prisma.$queryRaw`SELECT 1`;
-    res.json({ status: 'ok', time: new Date().toISOString() });
+    res.set('Cache-Control', 'no-store').json({
+      status: 'ok', time: new Date().toISOString(), revision: process.env.GLOWLAB_REVISION,
+    });
   });
 
   app.use('/api', apiLimiter);

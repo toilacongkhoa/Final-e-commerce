@@ -16,6 +16,29 @@ Sau khi được duyệt, đăng nhập, mở trang thanh toán và chọn **Ki�
 
 Sau khi website được duyệt, đặt đơn mới bằng thẻ thử nghiệm. Kiểm tra trạng thái đơn và dữ liệu thanh toán trong MySQL. Kiểm tra nhật ký nhận IPN từ VNPAY ngay cả khi khách không quay lại trang. Một lần tải lại trang kết quả không được ghi thêm doanh thu. Khi gọi IPN thiếu chữ ký, kết quả mong đợi là `97`.
 
+## Tự động triển khai từ main
+
+[Deploy GlowLab](https://github.com/toilacongkhoa/Final-e-commerce/actions/workflows/deploy.yml) chạy khi push hoặc merge vào `main`. Có thể chạy lại bằng **Run workflow** trên `main`. Job `verify` cài theo lockfile, tạo Prisma Client, chạy test và build. Job `deploy` đợi [API công khai](https://glowlab.kthinkerlab.com/api/health) trả đúng SHA và kiểm tra trang chủ. Push mới sẽ hủy lượt chạy cũ.
+
+Máy chủ kiểm tra `main` mỗi phút bằng Git và chỉ gọi API GitHub khi SHA thay đổi. Sau lượt đã kết thúc mà chưa triển khai, máy chủ đợi tối đa bốn phút trước khi kiểm tra lại cùng SHA. Repo cần duy trì quyền đọc công khai cho máy chủ. Giữ nguyên tên file workflow và hai job vì máy chủ đối chiếu cả ba.
+
+Script cài sẵn trên máy chủ lấy đúng SHA, build trong container riêng rồi chạy `prisma migrate deploy` và thay container API. Web có thể gián đoạn vài giây. Nếu API mới không qua kiểm tra, script khởi động lại phiên bản ứng dụng trước. Migration database không tự đảo ngược, nên cần dùng migration tương thích ngược. Không tự seed dữ liệu.
+
+Máy chủ giữ nguyên `.env`, `.env.seed`, Compose, cấu hình tunnel và dịch vụ agy. Không lưu khóa triển khai trong GitHub. Thay đổi hạ tầng hoặc script trong `deploy/` cần được kiểm tra và cài riêng trên máy chủ. Để cài timer trên máy chủ đã có bản Sandbox đang chạy, chạy từ thư mục gốc bản mã nguồn đã kiểm tra với tài khoản vận hành.
+
+```sh
+base="$HOME/services/final-e-commerce"
+mkdir -p "$base/auto-deploy" "$HOME/.config/systemd/user"
+install -m 700 deploy/deploy.sh "$base/auto-deploy/deploy.sh"
+install -m 644 deploy/glowlab-deploy.{service,timer} "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user enable --now glowlab-deploy.timer
+systemctl --user list-timers glowlab-deploy.timer
+journalctl --user -u glowlab-deploy.service -n 60
+```
+
+Khi cần bảo trì thủ công, tạm dừng timer bằng `systemctl --user stop glowlab-deploy.timer` và kiểm tra service đã chạy xong. Bật lại bằng `systemctl --user start glowlab-deploy.timer`.
+
 ## Vận hành
 
 Trên máy chủ, chạy các lệnh dưới đây để kiểm tra dịch vụ.

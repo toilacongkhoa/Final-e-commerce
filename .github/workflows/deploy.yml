@@ -1,0 +1,51 @@
+name: Deploy GlowLab
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glowlab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node node_modules/prisma/build/index.js generate --schema=server/prisma/schema.prisma
+      - run: npm test
+      - run: npm run build -w client
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      # The private server checks the verify job and pulls only the current main SHA.
+      - name: Wait for the sandbox to serve this revision
+        run: |
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 6 "https://glowlab.kthinkerlab.com/api/health?run=$GITHUB_RUN_ID-$attempt" |
+              jq -e --arg sha "$GITHUB_SHA" '.status == "ok" and .revision == $sha' >/dev/null; then
+              curl -fsS --retry 3 --max-time 10 https://glowlab.kthinkerlab.com/ -o /dev/null
+              echo "Deployed $GITHUB_SHA to https://glowlab.kthinkerlab.com" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::GlowLab did not serve $GITHUB_SHA. Check glowlab-deploy.service on the server."
+          exit 1

@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy verified GlowLab main to the sandbox
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/services/final-e-commerce
+ExecStart=/bin/bash %h/services/final-e-commerce/auto-deploy/deploy.sh
+TimeoutStartSec=8min
+Environment=GIT_TERMINAL_PROMPT=0
+UMask=0077
+NoNewPrivileges=yes
